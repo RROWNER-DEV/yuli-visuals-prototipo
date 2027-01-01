@@ -670,7 +670,7 @@ html{scroll-padding-bottom:90px}
 .hero-editorial{position:relative;min-height:360px;aspect-ratio:1.22;isolation:isolate;margin:0 1.5rem 1rem 0}
 .hero-primary{width:86%;height:100%;object-fit:cover;object-position:center;border-radius:28px;box-shadow:var(--shadow)}
 .hero-secondary{position:absolute;right:0;bottom:-.8rem;width:42%;height:47%;object-fit:cover;border:6px solid var(--bg);border-radius:20px;box-shadow:var(--shadow)}
-.cinta.loop-ready{scroll-snap-type:none;scroll-behavior:auto;cursor:grab;scrollbar-width:none;user-select:none;touch-action:pan-x pan-y}
+.cinta.loop-ready{scroll-snap-type:none;scroll-behavior:auto;cursor:grab;scrollbar-width:none;user-select:none;touch-action:pan-y pinch-zoom}
 .cinta.loop-ready::-webkit-scrollbar{display:none}
 .cinta.loop-ready.dragging{cursor:grabbing}
 .cinta-track img{width:clamp(180px,23vw,290px);height:clamp(220px,25vw,300px);object-fit:cover}

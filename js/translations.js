@@ -183,7 +183,7 @@ export const translations = {
   "Tu mensaje llega listo con el tipo de sesión y tu fecha — te confirmo disponibilidad y los detalles por DM.": "Your message is ready with your session type and date — I will confirm availability and details by DM.",
   "No incluyas datos sensibles.": "Do not include sensitive information.",
   "Reservas": "Booking Site",
-  "¡HOLA, SOY YULI! 📸": "HI, I’M YULI! 📸",
+  "Hola, soy Yuli": "Hi, I’m Yuli",
   "Especialidades": "Specialties",
   "Galería de trabajos de Yuli Visuals": "Yuli Visuals work gallery",
   "Negocios que trabajan con Yuli Visuals": "Businesses working with Yuli Visuals",

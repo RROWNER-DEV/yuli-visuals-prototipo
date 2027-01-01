@@ -46,6 +46,7 @@ with sync_playwright() as p:
         page.locator('[data-lang-btn=en]').click()
         assert page.locator('html').get_attribute('lang')=='en'
         assert 'Photography' in page.title()
+        assert page.locator('#about h2').inner_text()=='Hi, I’m Yuli'
         page.locator('#themeBtn').click()
         assert page.locator('html').get_attribute('data-theme')=='dark'
         # Filters, expanded images and package handoff work in both languages.
@@ -80,6 +81,7 @@ with sync_playwright() as p:
         assert 'June 15, 2027' in page.locator('#bookingText').input_value()
         page.locator('[data-lang-btn=es]').click()
         assert 'Boda' in page.locator('#bookingText').input_value()
+        assert page.locator('#about h2').inner_text()=='Hola, soy Yuli'
         assert '15 de junio' in page.locator('#bookingText').input_value()
         page.locator('#copyBtn').click()
         page.locator('#copyStatus').wait_for()
@@ -119,6 +121,40 @@ with sync_playwright() as p:
     page.mouse.up()
     assert rail.evaluate('(el)=>el.scrollLeft')!=before
     print('PASS infinite marquee: automatic movement, explicit pause, mouse drag')
+    ctx.close()
+    # Fast touch swipes cross the loop repeatedly in both directions.
+    ctx=browser.new_context(viewport={'width':390,'height':844},has_touch=True,is_mobile=True,
+                            locale='en-US',reduced_motion='no-preference')
+    page=ctx.new_page()
+    page.route('https://fonts.googleapis.com/**',lambda r:r.fulfill(status=200,content_type='text/css',body=''))
+    if mock: page.route('**/assets/**',lambda r:r.fulfill(status=200,content_type='image/png',body=png) if not r.request.url.endswith('.mp4') else r.abort())
+    page.goto(url,wait_until='domcontentloaded')
+    rail=page.locator('#recentPhotos')
+    rail.scroll_into_view_if_needed()
+    page.locator('#marqueeToggle').click()
+    rail.scroll_into_view_if_needed()
+    page.wait_for_function("[...document.querySelectorAll('#recentPhotos img')].every(i=>i.complete&&i.naturalWidth>0)")
+    session=ctx.new_cdp_session(page)
+    box=rail.bounding_box()
+    y=box['y']+box['height']/2
+    for direction in [1]*9+[-1]*9:
+        start_x=box['x']+box['width']*(.85 if direction==1 else .15)
+        end_x=box['x']+box['width']*(.15 if direction==1 else .85)
+        before=rail.evaluate('(el)=>el.scrollLeft')
+        session.send('Input.dispatchTouchEvent',{'type':'touchStart','touchPoints':[{'x':start_x,'y':y}]})
+        session.send('Input.dispatchTouchEvent',{'type':'touchMove','touchPoints':[{'x':end_x,'y':y}]})
+        session.send('Input.dispatchTouchEvent',{'type':'touchEnd','touchPoints':[]})
+        page.wait_for_timeout(60)
+        state=rail.evaluate("""el => {
+          const imgs=[...el.querySelectorAll('img')], b=el.getBoundingClientRect();
+          const visible=imgs.filter(i=>{const r=i.getBoundingClientRect();return r.right>b.left&&r.left<b.right});
+          const cycle=imgs[8].offsetLeft-imgs[0].offsetLeft;
+          return {position:el.scrollLeft,cycle,visible:visible.length,loaded:visible.every(i=>i.complete&&i.naturalWidth>0)};
+        }""")
+        assert state['position']!=before, state
+        assert state['cycle']*.5-2<=state['position']<=state['cycle']*1.5+2 and state['visible']>=1, state
+        assert state['loaded'], state
+    print('PASS fast touch swipes: repeated wrap in both directions with visible loaded photos')
     ctx.close()
     ctx=browser.new_context(java_script_enabled=False)
     page=ctx.new_page()

@@ -140,8 +140,8 @@ with sync_playwright() as p:
     for direction in [1]*9+[-1]*9:
         start_x=box['x']+box['width']*(.85 if direction==1 else .15)
         end_x=box['x']+box['width']*(.15 if direction==1 else .85)
-        before=rail.evaluate('(el)=>-new DOMMatrixReadOnly(getComputedStyle(el.querySelector(".cinta-track")).transform).m41')
         session.send('Input.dispatchTouchEvent',{'type':'touchStart','touchPoints':[{'x':start_x,'y':y}]})
+        before=rail.evaluate('(el)=>-new DOMMatrixReadOnly(getComputedStyle(el.querySelector(".cinta-track")).transform).m41')
         for step in range(1,7):
             x=start_x+(end_x-start_x)*step/6
             session.send('Input.dispatchTouchEvent',{'type':'touchMove','touchPoints':[{'x':x,'y':y}]})

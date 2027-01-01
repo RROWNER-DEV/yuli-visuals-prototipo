@@ -25,3 +25,6 @@ Base revisada: main d54ef3249410290d71bef0a050c6f387e87b8003. Repositorio con 79
 - SEO bilingüe indexable por URL independiente puede ser una fase posterior; actualmente idioma es cliente y canonical es una página.
 
 No se modifica producción en este cambio; la aprobación de publicación es posterior a pruebas.
+
+## F1/F2 — Candidato de catálogo y presentación
+Restaurada la cinta infinita por solicitud de Yuli, con desplazamiento nativo, controles y suspensión fuera de pantalla. Las repeticiones reutilizan las mismas imágenes; no crean archivos nuevos. Portafolio filtrable con visor, hero basado en dos fotografías ya publicadas, orden comercial de secciones, CTA para cada paquete y formulario prioritario. Sin backend, envíos ni precios inventados. No se añadieron fotos de archivos no revisados. La compresión de archivos originales queda pendiente de medir y aprobar calidad.

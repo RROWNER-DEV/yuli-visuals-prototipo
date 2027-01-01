@@ -1,6 +1,6 @@
 const messages = {
-  es: { hello: 'Hola Yuli', name: ', soy ', request: 'Quiero información para reservar: ', date: 'Fecha tentativa: ', copied: '¡Copiado!', failed: 'No se pudo copiar automáticamente. Selecciona y copia el mensaje manualmente.' },
-  en: { hello: 'Hi Yuli', name: ", I'm ", request: "I'd like info to book: ", date: 'Tentative date: ', copied: 'Copied!', failed: 'Could not copy automatically. Select and copy the message manually.' },
+  es: { hello: 'Hola Yuli', name: ', soy ', request: 'Quiero información para reservar: ', date: 'Fecha tentativa: ', package: 'Paquete: ', copied: '¡Copiado!', failed: 'No se pudo copiar automáticamente. Selecciona y copia el mensaje manualmente.' },
+  en: { hello: 'Hi Yuli', name: ", I'm ", request: "I'd like info to book: ", date: 'Tentative date: ', package: 'Package: ', copied: 'Copied!', failed: 'Could not copy automatically. Select and copy the message manually.' },
 };
 
 export function initBooking(language) {
@@ -12,12 +12,28 @@ export function initBooking(language) {
   const date = document.getElementById('bk-date');
   const name = document.getElementById('bk-name');
   const idea = document.getElementById('bk-msg');
+  const packageBox = document.getElementById('selectedPackage');
+  const packageName = document.getElementById('packageName');
+  let selected = null;
+  function updatePackage() {
+    packageBox.hidden = !selected;
+    packageName.textContent = selected?.textContent.trim() || '';
+    if (!result.hidden) render();
+  }
+  document.querySelectorAll('[data-package-type]').forEach(link => link.addEventListener('click', () => {
+    type.value = link.dataset.packageType;
+    selected = link.closest('.price-card').querySelector('h3');
+    updatePackage();
+  }));
+  type.addEventListener('change', () => { selected = null; updatePackage(); });
+  document.getElementById('clearPackage').addEventListener('click', () => { selected = null; updatePackage(); });
   function render() {
     const m = messages[language.current];
     const lines = [
       m.hello + (name.value.trim() ? m.name + name.value.trim() : '') + '.',
       m.request + type.selectedOptions[0].textContent.trim() + '.',
     ];
+    if (selected) lines.push(m.package + selected.textContent.trim() + ".");
     if (date.value) {
       // Parse as a local calendar date, not UTC midnight.
       const [year, month, day] = date.value.split('-').map(Number);
@@ -36,7 +52,7 @@ export function initBooking(language) {
     result.scrollIntoView({block:'nearest', behavior:'auto'});
   });
   form.addEventListener('input', () => { if (!result.hidden) render(); });
-  language.events.addEventListener('change', () => { if (!result.hidden) render(); });
+  language.events.addEventListener('change', updatePackage);
   document.getElementById('copyBtn').addEventListener('click', async () => {
     let copied = false;
     try { await navigator.clipboard.writeText(text.value); copied = true; } catch {

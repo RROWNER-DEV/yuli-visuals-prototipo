@@ -1,8 +1,12 @@
 import { initLanguage } from './language.js';
 import { initBooking } from './booking.js';
+import { initMarquee } from './marquee.js';
+import { initGallery } from './gallery.js';
 
 const language = initLanguage();
 initBooking(language);
+initMarquee(language);
+initGallery(language);
 document.documentElement.classList.add('enhanced');
 
 const menu = document.getElementById('menuBtn');
@@ -35,13 +39,6 @@ theme.addEventListener('click', () => {
   syncTheme();
 });
 
-const photos = document.getElementById('recentPhotos');
-document.querySelectorAll('[data-scroll]').forEach(button => {
-  button.addEventListener('click', () => photos.scrollBy({
-    left: Number(button.dataset.scroll) * photos.clientWidth * .8,
-    behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth'
-  }));
-});
 // Allow only one portfolio video to play at a time.
 const videos = [...document.querySelectorAll('video')];
 videos.forEach(video => video.addEventListener('play', () => {

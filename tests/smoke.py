@@ -48,8 +48,30 @@ with sync_playwright() as p:
         assert 'Photography' in page.title()
         page.locator('#themeBtn').click()
         assert page.locator('html').get_attribute('data-theme')=='dark'
+        # Filters, expanded images and package handoff work in both languages.
+        page.locator('[data-filter=weddings]').click()
+        assert page.locator('#publicGallery .gallery-item:visible').count()==2
+        page.locator('#publicGallery .gallery-item:visible .gallery-link').first.click()
+        assert page.locator('#photoDialog').is_visible()
+        first=page.locator('#dialogPhoto').get_attribute('src')
+        page.locator('#photoNext').click()
+        assert first!=page.locator('#dialogPhoto').get_attribute('src')
+        page.keyboard.press('Escape')
+        assert not page.locator('#photoDialog').is_visible()
+        page.locator('[data-filter=all]').click()
+        assert page.locator('#publicGallery .gallery-item:visible').count()==14
+        assert page.locator('#marqueeToggle').get_attribute('aria-pressed')=='true'
+        before=page.locator('#recentPhotos').evaluate('(el)=>el.scrollLeft')
+        page.locator('[data-scroll="1"]').click()
+        assert page.locator('#recentPhotos').evaluate('(el)=>el.scrollLeft')!=before
+        page.locator('[data-package-type=personal]').first.click()
+        assert page.locator('#selectedPackage').is_visible()
+        assert page.locator('#bk-type').input_value()=='personal'
         page.locator('#bk-name').fill('Test')
+        page.locator('#bookingForm button[type=submit]').click()
+        assert 'Mini Session' in page.locator('#bookingText').input_value()
         page.locator('#bk-type').select_option(index=1)
+        assert not page.locator('#selectedPackage').is_visible()
         page.locator('#bk-date').fill('2027-06-15')
         page.locator('#bk-msg').fill('Test idea')
         page.locator('#bookingForm button[type=submit]').click()
@@ -71,6 +93,33 @@ with sync_playwright() as p:
         assert not errors, errors
         print(f'PASS {width}x{height}: responsive, language, theme, booking, copy status, FAQ, no JS/CSP errors')
         ctx.close()
+    # Motion-enabled context: measurable slow movement, drag and explicit pause.
+    ctx=browser.new_context(viewport={'width':1280,'height':950},locale='en-US',reduced_motion='no-preference')
+    page=ctx.new_page()
+    page.route('https://fonts.googleapis.com/**',lambda r:r.fulfill(status=200,content_type='text/css',body=''))
+    if mock: page.route('**/assets/**',lambda r:r.fulfill(status=200,content_type='image/png',body=png) if not r.request.url.endswith('.mp4') else r.abort())
+    page.goto(url,wait_until='domcontentloaded')
+    rail=page.locator('#recentPhotos')
+    rail.scroll_into_view_if_needed()
+    page.mouse.move(5,5)
+    page.wait_for_timeout(300)
+    before=rail.evaluate('(el)=>el.scrollLeft')
+    page.wait_for_timeout(900)
+    after=rail.evaluate('(el)=>el.scrollLeft')
+    assert after!=before, (before,after)
+    page.locator('#marqueeToggle').click()
+    before=rail.evaluate('(el)=>el.scrollLeft')
+    page.wait_for_timeout(400)
+    assert abs(rail.evaluate('(el)=>el.scrollLeft')-before)<=1
+    rail.scroll_into_view_if_needed()
+    box=rail.bounding_box()
+    page.mouse.move(box['x']+box['width']*.7,box['y']+box['height']*.5)
+    page.mouse.down()
+    page.mouse.move(box['x']+box['width']*.4,box['y']+box['height']*.5,steps=8)
+    page.mouse.up()
+    assert rail.evaluate('(el)=>el.scrollLeft')!=before
+    print('PASS infinite marquee: automatic movement, explicit pause, mouse drag')
+    ctx.close()
     ctx=browser.new_context(java_script_enabled=False)
     page=ctx.new_page()
     page.route('https://fonts.googleapis.com/**',lambda r:r.fulfill(status=200,content_type='text/css',body=''))

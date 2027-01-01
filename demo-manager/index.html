@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<meta name="description" content="Demostración ficticia de Yuli Visuals Manager.">
+<title>Yuli Visuals — Manager · Demo</title>
+<link rel="stylesheet" href="../css/manager-demo.css">
+<script type="module" src="../js/manager-demo.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Saltar al contenido</a>
+<div class="shell">
+<aside class="sidebar">
+  <a href="../" class="brand"><img src="../assets/logo-yuli.png" alt="Yuli Visuals"><span><strong>Yuli Visuals</strong><small>Manager</small></span></a>
+  <nav aria-label="Vistas del Manager" class="nav">
+    <button type="button" data-view="all" aria-pressed="true">Resumen</button>
+    <button type="button" data-view="active" aria-pressed="false">En proceso</button>
+    <button type="button" data-view="selection" aria-pressed="false">Por seleccionar</button>
+    <button type="button" data-view="ready" aria-pressed="false">Listas para entregar</button>
+    <button type="button" data-view="delivered" aria-pressed="false">Entregadas</button>
+  </nav>
+  <div class="sidebar-bottom"><span class="demo-dot"></span> Entorno de demostración <a href="../">Ver sitio de pruebas ↗</a></div>
+</aside>
+<main id="main" class="workspace">
+<header class="topbar">
+  <div><p class="eyebrow">Tu estudio, organizado</p><h1 id="viewTitle">Hola, Yuli.</h1></div>
+  <div class="top-actions"><span class="demo-badge">Modo demo</span><button class="button primary" id="newGallery" type="button">+ Nueva galería</button></div>
+</header>
+<div class="notice" role="note"><strong>Vista de prueba.</strong> Todas las galerías son ficticias. No subas información real; los cambios de esta demo se borran al actualizar.</div>
+<noscript><p>Activa JavaScript para usar las funciones de demostración.</p></noscript>
+<section class="stats" aria-label="Estado de las galerías">
+  <button type="button" class="stat" data-stat="active"><span>En proceso</span><strong id="countActive">0</strong><small>Preparación y edición</small></button>
+  <button type="button" class="stat" data-stat="selection"><span>Por seleccionar</span><strong id="countSelection">0</strong><small>Esperando elección</small></button>
+  <button type="button" class="stat" data-stat="ready"><span>Listas</span><strong id="countReady">0</strong><small>Preparadas para entregar</small></button>
+  <button type="button" class="stat" data-stat="delivered"><span>Entregadas</span><strong id="countDelivered">0</strong><small>Trabajo completado</small></button>
+</section>
+<section class="gallery-section" aria-labelledby="galleryHeading">
+  <div class="section-head"><div><h2 id="galleryHeading">Galerías</h2><p id="galleryCount" aria-live="polite">Cargando ejemplos…</p></div><button type="button" id="resetDemo" class="button secondary">Restablecer demo</button></div>
+  <div class="filters"><label class="search"><span>Buscar galería</span><input id="searchGallery" type="search" placeholder="Busca por sesión o referencia…" autocomplete="off"></label><label><span>Orden</span><select id="sortGallery"><option value="recent">Más recientes</option><option value="title">Nombre A–Z</option><option value="status">Estado</option></select></label></div>
+  <div id="galleryList" class="gallery-grid"></div>
+  <p id="empty" class="empty" hidden>No hay galerías que coincidan. Prueba otro filtro.</p>
+</section>
+<p class="feedback" id="feedback" role="status" aria-live="polite"></p>
+<footer>Yuli Visuals · Prototipo de administración · Sin conexión a datos reales</footer>
+</main>
+</div>
+<dialog id="galleryDialog" aria-labelledby="dialogTitle">
+  <div class="dialog-head"><div><p class="eyebrow" id="dialogRef"></p><h2 id="dialogTitle"></h2></div><button type="button" class="button close-button" id="closeGallery" aria-label="Cerrar detalle">✕</button></div>
+  <div id="galleryDetail"></div>
+</dialog>
+<dialog id="createDialog" aria-labelledby="createTitle">
+  <div class="dialog-head"><div><p class="eyebrow">Demostración</p><h2 id="createTitle">Nueva galería de prueba</h2></div><button class="button close-button" type="button" id="closeCreate" aria-label="Cerrar">✕</button></div>
+  <form id="createForm" method="post">
+    <p>Elige un tipo de sesión para generar un ejemplo ficticio. No se crean archivos ni se envía nada al cliente.</p>
+    <label>Tipo de sesión<select id="sessionType"><option value="Personal">Sesión personal</option><option value="Boda">Boda</option><option value="Eventos">Eventos</option><option value="Negocios">Negocios</option><option value="Familia">Familia</option></select></label>
+    <label>Fotografías de ejemplo<select id="photoCount"><option value="12">12 fotografías</option><option value="24">24 fotografías</option><option value="40">40 fotografías</option></select></label>
+    <div class="dialog-actions"><button class="button secondary" type="button" id="cancelCreate">Cancelar</button><button class="button primary" type="submit">Crear galería de prueba</button></div>
+  </form>
+</dialog>
+</body>
+</html>

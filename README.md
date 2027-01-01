@@ -14,11 +14,11 @@ Sitio estático bilingüe de fotografía y video. Sin backend, dependencias de e
 
 ## Desarrollo
 Desde raíz: `python -m http.server 8000` y abrir http://localhost:8000.
-Para probar: `python tests/static.py`, `pip install playwright==1.51.0`, `python -m playwright install chromium`, `python tests/smoke.py`.
+Para probar: `python tests/static.py`, `pip install playwright==1.51.0`, `python -m playwright install chromium webkit`, `python tests/smoke.py`, `python tests/carousel_webkit.py`, `python tests/manager_demo.py`.
 El pipeline de GitHub ejecuta estas pruebas en staging/main. Revisar los cambios en el preview de Cloudflare antes de fusionar a main. La rama main alimenta producción.
 
 ## Mantenimiento
 Actualizar contenido comercial solo con autorización de Yuli. Conservar originales y comprobar derechos de publicación de fotos y videos; no borrar activos antiguos hasta confirmar que ninguna URL externa los usa. No añadir secretos al repositorio público. Si se añade envío directo, pagos, analítica o cuentas, diseñar backend y revisar privacidad previamente.
 
 ## Revisión pública del candidato
-La rama staging tiene un preview estable de Cloudflare Pages. Solo contiene material de portafolio ya publicado; no utilizar para documentos privados ni galerías de clientes. Los originales de futuras galerías se almacenarán fuera de Git, con controles de acceso separados. El Manager y el portal privado no están implementados en esta fase.
+La rama staging tiene un preview estable de Cloudflare Pages. Solo contiene material de portafolio ya publicado; no utilizar para documentos privados ni galerías de clientes. Los originales de futuras galerías se almacenarán fuera de Git, con controles de acceso separados. El Manager real y el portal privado aún no están implementados. La ruta `/demo-manager/` es una maqueta interactiva de revisión exclusivamente para staging, con datos fijos de ejemplo y sin persistencia, cuentas, cargas ni conexiones de escritura. No debe pasar a producción como panel real. No contiene ni acepta archivos privados.

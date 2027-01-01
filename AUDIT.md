@@ -28,3 +28,14 @@ No se modifica producción en este cambio; la aprobación de publicación es pos
 
 ## F1/F2 — Candidato de catálogo y presentación
 Restaurada la cinta infinita por solicitud de Yuli, con desplazamiento nativo, controles y suspensión fuera de pantalla. Las repeticiones reutilizan las mismas imágenes; no crean archivos nuevos. Portafolio filtrable con visor, hero basado en dos fotografías ya publicadas, orden comercial de secciones, CTA para cada paquete y formulario prioritario. Sin backend, envíos ni precios inventados. No se añadieron fotos de archivos no revisados. La compresión de archivos originales queda pendiente de medir y aprobar calidad.
+
+
+## F3A — Manager de demostración
+F1/F2: pruebas Chromium y WebKit aprobadas (run 53214716957); Ricardo confirmó la corrección táctil en su dispositivo. La cinta usa un track transformado que separa gesto táctil y desplazamiento nativo. El candidato F3A incorpora `/demo-manager/` (noindex) con datos ficticios, filtrado, búsqueda, alta de ejemplos, flujo de preparación → selección → lista → entregada, vista ilustrativa y restablecimiento. Cambios solo en memoria, sin datos persistentes, envíos, subida ni descarga. Las fotografías de muestra son activos de portafolio ya publicados; la marca de agua es visual, no protege originales ni pretende hacerlo. No fusionar ruta demo al sitio de producción como panel real.
+
+### Diseño propuesto para F3B/F4/F5 (sujeto a aprobación)
+- Manager real: acceso privado (Yuli, y Ricardo si Yuli autoriza), autenticación verificada del lado servidor, roles mínimos; las acciones se validan en API, no en la interfaz.
+- D1 o base de datos equivalente: galerías, activos, estados, selección, permisos, auditoría. Identificadores aleatorios y controles por galería. Nunca almacenar binarios en Git ni poner originales bajo rutas públicas.
+- Almacenamiento de objetos privado, con credenciales del lado servidor; originales y finales separados de derivados con marca de agua incorporada físicamente. Carga verificable, límites, validación de formato; acceso autenticado y URLs firmadas de corta duración para autorizados. No usar una marca CSS como protección real.
+- Cliente: enlace de alta entropía y verificación de acceso, revocación y caducidad, selección de imágenes y desbloqueo explícito por Yuli para descarga de finales. Sin datos reales en previews públicos. No confiar en el nombre del cliente como secreto.
+- Antes de activar infraestructura con gastos: confirmar volumen de sesiones/archivos, plazo de retención, método de respaldo independiente, costos y política de privacidad con Yuli; no se contratan servicios en F3A.

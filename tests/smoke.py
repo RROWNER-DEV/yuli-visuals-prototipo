@@ -62,9 +62,9 @@ with sync_playwright() as p:
         page.locator('[data-filter=all]').click()
         assert page.locator('#publicGallery .gallery-item:visible').count()==14
         assert page.locator('#marqueeToggle').get_attribute('aria-pressed')=='true'
-        before=page.locator('#recentPhotos').evaluate('(el)=>el.scrollLeft')
+        before=page.locator('#recentPhotos').evaluate('(el)=>-new DOMMatrixReadOnly(getComputedStyle(el.querySelector(".cinta-track")).transform).m41')
         page.locator('[data-scroll="1"]').click()
-        assert page.locator('#recentPhotos').evaluate('(el)=>el.scrollLeft')!=before
+        assert page.locator('#recentPhotos').evaluate('(el)=>-new DOMMatrixReadOnly(getComputedStyle(el.querySelector(".cinta-track")).transform).m41')!=before
         page.locator('[data-package-type=personal]').first.click()
         assert page.locator('#selectedPackage').is_visible()
         assert page.locator('#bk-type').input_value()=='personal'
@@ -105,21 +105,21 @@ with sync_playwright() as p:
     rail.scroll_into_view_if_needed()
     page.mouse.move(5,5)
     page.wait_for_timeout(300)
-    before=rail.evaluate('(el)=>el.scrollLeft')
+    before=rail.evaluate('(el)=>-new DOMMatrixReadOnly(getComputedStyle(el.querySelector(".cinta-track")).transform).m41')
     page.wait_for_timeout(900)
-    after=rail.evaluate('(el)=>el.scrollLeft')
+    after=rail.evaluate('(el)=>-new DOMMatrixReadOnly(getComputedStyle(el.querySelector(".cinta-track")).transform).m41')
     assert after!=before, (before,after)
     page.locator('#marqueeToggle').click()
-    before=rail.evaluate('(el)=>el.scrollLeft')
+    before=rail.evaluate('(el)=>-new DOMMatrixReadOnly(getComputedStyle(el.querySelector(".cinta-track")).transform).m41')
     page.wait_for_timeout(400)
-    assert abs(rail.evaluate('(el)=>el.scrollLeft')-before)<=1
+    assert abs(rail.evaluate('(el)=>-new DOMMatrixReadOnly(getComputedStyle(el.querySelector(".cinta-track")).transform).m41')-before)<=1
     rail.scroll_into_view_if_needed()
     box=rail.bounding_box()
     page.mouse.move(box['x']+box['width']*.7,box['y']+box['height']*.5)
     page.mouse.down()
     page.mouse.move(box['x']+box['width']*.4,box['y']+box['height']*.5,steps=8)
     page.mouse.up()
-    assert rail.evaluate('(el)=>el.scrollLeft')!=before
+    assert rail.evaluate('(el)=>-new DOMMatrixReadOnly(getComputedStyle(el.querySelector(".cinta-track")).transform).m41')!=before
     print('PASS infinite marquee: automatic movement, explicit pause, mouse drag')
     ctx.close()
     # Fast touch swipes cross the loop repeatedly in both directions.
@@ -140,16 +140,24 @@ with sync_playwright() as p:
     for direction in [1]*9+[-1]*9:
         start_x=box['x']+box['width']*(.85 if direction==1 else .15)
         end_x=box['x']+box['width']*(.15 if direction==1 else .85)
-        before=rail.evaluate('(el)=>el.scrollLeft')
+        before=rail.evaluate('(el)=>-new DOMMatrixReadOnly(getComputedStyle(el.querySelector(".cinta-track")).transform).m41')
         session.send('Input.dispatchTouchEvent',{'type':'touchStart','touchPoints':[{'x':start_x,'y':y}]})
-        session.send('Input.dispatchTouchEvent',{'type':'touchMove','touchPoints':[{'x':end_x,'y':y}]})
+        for step in range(1,7):
+            x=start_x+(end_x-start_x)*step/6
+            session.send('Input.dispatchTouchEvent',{'type':'touchMove','touchPoints':[{'x':x,'y':y}]})
+            page.wait_for_timeout(15)
+        held=rail.evaluate('(el)=>-new DOMMatrixReadOnly(getComputedStyle(el.querySelector(".cinta-track")).transform).m41')
+        cycle=rail.evaluate("(el)=>{const i=el.querySelectorAll('img');return i[8].offsetLeft-i[0].offsetLeft}")
+        displacement=(held-before+cycle/2)%cycle-cycle/2
+        expected=start_x-end_x
+        assert abs(displacement-expected)<10,(displacement,expected,direction)
         session.send('Input.dispatchTouchEvent',{'type':'touchEnd','touchPoints':[]})
         page.wait_for_timeout(60)
         state=rail.evaluate("""el => {
           const imgs=[...el.querySelectorAll('img')], b=el.getBoundingClientRect();
           const visible=imgs.filter(i=>{const r=i.getBoundingClientRect();return r.right>b.left&&r.left<b.right});
           const cycle=imgs[8].offsetLeft-imgs[0].offsetLeft;
-          return {position:el.scrollLeft,cycle,visible:visible.length,loaded:visible.every(i=>i.complete&&i.naturalWidth>0)};
+          return {position:-new DOMMatrixReadOnly(getComputedStyle(el.querySelector(".cinta-track")).transform).m41,cycle,visible:visible.length,loaded:visible.every(i=>i.complete&&i.naturalWidth>0)};
         }""")
         assert state['position']!=before, state
         assert state['cycle']*.5-2<=state['position']<=state['cycle']*1.5+2 and state['visible']>=1, state

@@ -21,5 +21,6 @@ jobs:
       - run: python tests/static.py
       - run: for file in js/*.js; do node --check "$file"; done
       - run: pip install playwright==1.51.0
-      - run: python -m playwright install --with-deps chromium
+      - run: python -m playwright install --with-deps chromium webkit
       - run: python tests/smoke.py
+      - run: python tests/carousel_webkit.py

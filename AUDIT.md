@@ -17,7 +17,7 @@ Base revisada: main d54ef3249410290d71bef0a050c6f387e87b8003. Repositorio con 79
 | Baja | FAQ antes de reserva, sin enlace de salto | FAQ al final, navegación de teclado, respeto a movimiento reducido |
 
 ## Pendientes antes de publicar
-- Verificar pipeline y preview real en Cloudflare; Safari/iOS y Android requieren validación física. En entorno local solo se ejecutaron comprobaciones estáticas (Chromium no disponible).
+- Verificar pipeline y preview actualizado en Cloudflare; Safari/iOS y Android requieren validación física. En entorno local solo se ejecutaron comprobaciones estáticas (Chromium no disponible). Primera ejecución CI aprobó análisis estático y sintaxis, pero la instalación de Chromium falló en ubuntu-latest (26.04); runner corregido a ubuntu-24.04. En preview e7fca00 se comprobó navegación renderizada, generación del mensaje ficticio en ES/EN mediante teclado, cambio de tema, copia confirmada y canonical. No se envió ningún DM.
 - Revisar aspecto con medios y fuentes reales, métricas Lighthouse/transferencia, textos alternativos y subtítulos de videos con Yuli; no declarar certificación de accesibilidad.
 - Confirmar texto de precios, paquetes, condiciones de reserva/cancelación, consentimiento de modelos (incluidos menores) y derechos de música/fotos. No se redacta política legal definitiva sin conocer sus prácticas. El sitio usa fuentes externas y enlaces a redes sociales; no hay servidor de reservas en este repo.
 - Configurar protección de main y política de previews por separado. No tocar DNS, correo, hosting antiguo ni registros de migración hasta terminar la ventana de verificación. Respaldo DNS previo revisado; no es configuración para restaurar directamente.

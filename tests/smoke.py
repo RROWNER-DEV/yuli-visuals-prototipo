@@ -126,7 +126,7 @@ with sync_playwright() as p:
     if mock: page.route('**/assets/**',lambda r:r.abort())
     page.goto(url,wait_until='domcontentloaded')
     assert page.locator('#bookingForm button[type=submit]').is_disabled()
-    assert page.locator('a[href="https://ig.me/m/yulivisuals"]').first.is_visible()
+    assert page.locator('.booking-alternatives a[href="https://ig.me/m/yulivisuals"]').is_visible()
     print('PASS no JavaScript: direct DM link available, no form submission')
     browser.close()
 server.shutdown()

@@ -1,0 +1,6 @@
+node_modules/
+manager-app/wrangler.local.jsonc
+portal-app/wrangler.local.jsonc
+manager-app/public/training-photos/
+.dev.vars*
+.env*

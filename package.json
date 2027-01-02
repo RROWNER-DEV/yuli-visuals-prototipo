@@ -1,0 +1,1 @@
+{"name":"yulivisuals-staging","private":true,"version":"0.0.0","dependencies":{"jpeg-js":"0.4.4"},"scripts":{"test":"node --test manager-app/tests/*.test.mjs portal-app/tests/*.test.mjs storage-app/tests/*.test.mjs"}}

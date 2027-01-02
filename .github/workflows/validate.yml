@@ -1,0 +1,38 @@
+name: Validate site
+on:
+  push:
+    branches: [staging, main]
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  checks:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --ignore-scripts
+      - run: node --test manager-app/tests/manager.test.mjs
+      - run: node --test portal-app/tests/portal.test.mjs
+      - run: node --test storage-app/tests/*.test.mjs
+      - run: node --check manager-app/public/manager.mjs && node --check manager-app/public/gallery-workflow.mjs && node --check manager-app/public/photo-prepare.mjs
+      - run: cmp manager-app/public/photo-prepare.mjs js/photo-prepare.js
+      - run: python tests/static.py
+      - run: for file in js/*.js; do node --check "$file"; done
+      - run: pip install playwright==1.51.0
+      - run: python -m playwright install --with-deps chromium webkit
+      - run: python tests/smoke.py
+      - run: python tests/carousel_webkit.py
+      - run: python tests/manager_demo.py
+      - run: python tests/client_portal.py
+      - run: python tests/storage_demo.py
+
+      - run: python tests/private_manager_ui.py
+      - run: python tests/integrated_demo.py

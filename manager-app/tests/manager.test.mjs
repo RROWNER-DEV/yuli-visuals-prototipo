@@ -6,7 +6,7 @@ import {handle} from '../src/worker.mjs';
 import {verifyAccess} from '../src/auth.mjs';
 const origin='https://manager-staging.example.test',actor='test@example.test';
 const sql=new DatabaseSync(':memory:');
-sql.exec(readFileSync(new URL('../migrations/0001_manager.sql',import.meta.url),'utf8'));
+for(const file of ['0001_manager.sql','0002_portal.sql'])sql.exec(readFileSync(new URL('../migrations/'+file,import.meta.url),'utf8'));
 const db={prepare(query){
   const make=args=>({first:async()=>sql.prepare(query).get(...args)||null,all:async()=>({results:sql.prepare(query).all(...args)}),run:async()=>({meta:{changes:Number(sql.prepare(query).run(...args).changes)}})});
   return {...make([]),bind:(...args)=>make(args)};
@@ -53,4 +53,21 @@ test('gallery lifecycle, concurrent edits, validation, audit and preferences',as
  assert.equal((await (await api('/api/session')).json()).hide_tour,false);
  assert.equal((await api('/api/preferences','PATCH',{hide_tour:true})).status,200);
  assert.equal((await (await api('/api/session')).json()).hide_tour,true);
+});
+test('portal issuance is gated, scoped and revocable without storing raw tokens',async()=>{
+ const g=crypto.randomUUID(),a=crypto.randomUUID(),portalOrigin='https://portal.example.test';
+ sql.prepare("INSERT INTO galleries(id,title,session_type,state) VALUES (?,?,'Personal','selection')").run(g,'Galería ficticia');
+ sql.prepare('INSERT INTO gallery_assets(id,gallery_id,position,preview_key) VALUES (?,?,0,?)').run(a,g,'preview/'+g+'/'+a);
+ const path='/api/galleries/'+g+'/portal',configured={...env,PORTAL_LINKS_ENABLED:'true',PORTAL_ORIGIN:portalOrigin};
+ const call=(method,data)=>handle(req(path,method,data),configured,good);
+ assert.equal((await api(path,'POST',{days:30,max_selection:1})).status,503);
+ assert.equal((await call('POST',{days:30,max_selection:2})).status,409);
+ const res=await call('POST',{days:30,max_selection:1});assert.equal(res.status,201);
+ const {url}=await res.json();assert.match(url,/^https:\/\/portal\.example\.test\/#\w{64}$/);
+ const token=url.split('#')[1];assert.notEqual(sql.prepare('SELECT token_hash FROM portal_grants WHERE gallery_id=?').get(g).token_hash,token);
+ const status=await (await call('GET')).json();assert.equal(JSON.stringify(status).includes(token),false);
+ assert.equal((await call('POST',{days:30,max_selection:1})).status,409);
+ assert.equal((await call('PATCH',{revoke:true})).status,200);
+ assert.equal((await (await call('GET')).json()).access,null);
+ assert.equal((await call('POST',{days:30,max_selection:1})).status,201);
 });

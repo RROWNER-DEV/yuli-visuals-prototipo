@@ -63,6 +63,43 @@ export async function handle(request,env,verify=verifyAccess){
       return json({gallery:await db.prepare('SELECT '+fields+' FROM galleries WHERE id=?').bind(id).first()},201);
     }
     const id=path.split('/')[3];
+    if(path==='/api/galleries/'+id+'/portal'&&uuid.test(id||'')){
+      let origin;try{origin=new URL(env.PORTAL_ORIGIN);}catch{return error('portal_not_configured',503);}
+      if(env.PORTAL_LINKS_ENABLED!=='true'||origin.protocol!=='https:'||origin.origin!==env.PORTAL_ORIGIN)return error('portal_not_configured',503);
+      const g=await db.prepare('SELECT '+fields+' FROM galleries WHERE id=?').bind(id).first();
+      if(!g)return error('not_found',404);
+      const active=await db.prepare('SELECT id,expires_at,max_selection,submitted_at,selected_json FROM portal_grants WHERE gallery_id=? AND revoked_at IS NULL').bind(id).first();
+      if(method==='GET')return json({access:active||null});
+      const now=Math.floor(Date.now()/1000);
+      if(method==='PATCH'){
+        let b;try{b=await body(request);}catch{return error('invalid_body',400);}
+        if(b?.revoke!==true)return error('invalid_action',400);
+        if(!active)return error('not_found',404);
+        await db.batch([
+          db.prepare('UPDATE portal_grants SET revoked_at=? WHERE id=? AND revoked_at IS NULL').bind(now,active.id),
+          db.prepare('INSERT INTO manager_audit(id,gallery_id,actor,action,revision) SELECT ?,?,?,?,? WHERE changes()=1').bind(crypto.randomUUID(),id,actor,'portal_revoked',g.revision)
+        ]);return json({revoked:true});
+      }
+      if(method==='POST'){
+        let b;try{b=await body(request);}catch{return error('invalid_body',400);}
+        if(!Number.isInteger(b?.days)||b.days<1||b.days>90||!Number.isInteger(b?.max_selection)||b.max_selection<1||b.max_selection>100)return error('invalid_access',400);
+        if(g.state!=='selection'||active)return error('state_conflict',409);
+        const count=await db.prepare('SELECT COUNT(*) AS n FROM gallery_assets WHERE gallery_id=?').bind(id).first();
+        const prior=await db.prepare('SELECT id FROM portal_grants WHERE gallery_id=? AND submitted_at IS NOT NULL LIMIT 1').bind(id).first();
+        if(prior||count.n>1000||count.n<b.max_selection)return error('state_conflict',409);
+        const expiry=Math.min(now+b.days*86400,g.expires_at?Math.floor(Date.parse(g.expires_at+'T23:59:59Z')/1000):Infinity);
+        if(expiry<=now)return error('state_conflict',409);
+        const hex=a=>Array.from(new Uint8Array(a),v=>v.toString(16).padStart(2,'0')).join('');
+        const token=hex(crypto.getRandomValues(new Uint8Array(32))),digest=hex(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(token)));
+        const grantId=crypto.randomUUID();
+        const result=await db.batch([
+          db.prepare("INSERT OR IGNORE INTO portal_grants(id,gallery_id,token_hash,expires_at,max_selection,created_at) SELECT ?,?,?,?,?,? WHERE EXISTS(SELECT 1 FROM galleries WHERE id=? AND state='selection' AND revision=?) AND NOT EXISTS(SELECT 1 FROM portal_grants WHERE gallery_id=? AND submitted_at IS NOT NULL)").bind(grantId,id,digest,expiry,b.max_selection,now,id,g.revision,id),
+          db.prepare('INSERT INTO manager_audit(id,gallery_id,actor,action,revision) SELECT ?,?,?,?,? WHERE changes()=1').bind(crypto.randomUUID(),id,actor,'portal_issued',g.revision)
+        ]);
+        if(result[0].meta.changes!==1)return error('state_conflict',409);
+        return json({url:origin.origin+'/#'+token,expires_at:expiry},201);
+      }
+    }
     if(path==='/api/galleries/'+id&&uuid.test(id||'')){
       if(method==='GET'){
         const g=await db.prepare('SELECT '+fields+' FROM galleries WHERE id=?').bind(id).first();

@@ -49,3 +49,6 @@ Paquete independiente manager-app con Worker, autenticación Access criptográfi
 
 ## F3B — Entrenamiento práctico
 Sustituida la guía expositiva por ocho acciones en simulador local: bandeja, alta, carga de tres fotos públicas con progreso, marca de agua, enlace ficticio, selección de cliente, entrega/descarga simulada, búsqueda, archivo y restauración. Estado de ejercicios solo en memoria; no toca las galerías ni llama a las APIs. Únicamente la preferencia de ocultar la guía puede guardarse separadamente. El Manager privado reutiliza el módulo; las fotos de la práctica se copian de activos públicos antes de desplegar el Worker.
+
+## F4 — Portal de clientes (2027-01-01)
+Demo selection, preview viewer, repeated watermark, favorite limit, confirmation and simulated final download. Public photos only. Private candidate Worker and D1 migration for scoped assets, hashed grants/sessions and final download gating. Manager issuance/revocation endpoints gated off. No actual client data, deployment of private workers, paid storage or production changes. Next F5: private derivative processing/upload, Manager integration, approval, retention and deployment tests. See portal-app/README.md.

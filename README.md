@@ -28,3 +28,6 @@ La guía rápida de seis pasos aparece en cada visita hasta que se marca «No vo
 
 ## F3B — Base privada
 El paquete `manager-app/` prepara un Worker independiente con D1 y Cloudflare Access, sin desplegar ni habilitar por defecto. Revisa `manager-app/README.md` antes de activar el entorno privado. El catálogo público y la demo siguen independientes.
+
+### F4: portal de clientes
+`/demo-portal/` shows selection and final delivery using public sample photos, entirely simulated. Private backend candidate and safety constraints are documented in [portal-app/README.md](portal-app/README.md). Not enabled for actual clients.

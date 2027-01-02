@@ -1,0 +1,11 @@
+{
+ "name":"yulivisuals-portal-staging",
+ "main":"src/worker.mjs",
+ "compatibility_date":"2027-01-01",
+ "workers_dev":false,
+ "preview_urls":false,
+ "assets":{"directory":"./public","binding":"ASSETS","run_worker_first":true},
+ "vars":{"PORTAL_ENABLED":"false"}
+ // Configure dedicated HTTPS origin, same staging D1 and private derivative R2 binding PHOTOS.
+ // No public bucket. Set edge rate limit before enabling; never log request bodies or cookies.
+}

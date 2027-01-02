@@ -1,0 +1,11 @@
+{
+  "name": "yulivisuals-manager-staging",
+  "main": "src/worker.mjs",
+  "compatibility_date": "2026-12-31",
+  "workers_dev": false,
+  "preview_urls": false,
+  "assets": {"directory":"./public","binding":"ASSETS","run_worker_first":true},
+  "vars": {"MANAGER_ENABLED":"false"}
+  // Before deployment: dedicated staging hostname + Access policy, actual D1 binding DB,
+  // MANAGER_ORIGIN, ACCESS_ISSUER, ACCESS_AUDIENCE and exact ADMIN_EMAILS. No defaults.
+}

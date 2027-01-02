@@ -1,0 +1,56 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {DatabaseSync} from 'node:sqlite';
+import {readFileSync} from 'node:fs';
+import {handle} from '../src/worker.mjs';
+import {verifyAccess} from '../src/auth.mjs';
+const origin='https://manager-staging.example.test',actor='test@example.test';
+const sql=new DatabaseSync(':memory:');
+sql.exec(readFileSync(new URL('../migrations/0001_manager.sql',import.meta.url),'utf8'));
+const db={prepare(query){
+  const make=args=>({first:async()=>sql.prepare(query).get(...args)||null,all:async()=>({results:sql.prepare(query).all(...args)}),run:async()=>({meta:{changes:Number(sql.prepare(query).run(...args).changes)}})});
+  return {...make([]),bind:(...args)=>make(args)};
+},async batch(stmts){sql.exec('BEGIN');try{const results=[];for(const s of stmts)results.push(await s.run());sql.exec('COMMIT');return results;}catch(e){sql.exec('ROLLBACK');throw e;}}};
+const env={MANAGER_ENABLED:'true',MANAGER_ORIGIN:origin,ACCESS_ISSUER:'https://test.cloudflareaccess.com',ACCESS_AUDIENCE:'a'.repeat(32),ADMIN_EMAILS:actor,DB:db,ASSETS:{fetch:async()=>new Response('private shell')}};
+const req=(path,method='GET',data,from=origin)=>new Request(origin+path,{method,headers:{Origin:from,'Content-Type':'application/json'},body:data===undefined?undefined:JSON.stringify(data)});
+const good=async()=>actor;
+const api=(path,method,data,from)=>handle(req(path,method,data,from),env,good);
+test('configuration, session and asset fail closed',async()=>{
+ assert.equal((await handle(req('/'),{...env,MANAGER_ENABLED:'false'},good)).status,503);
+ assert.equal((await handle(req('/'),env,async()=>null)).status,401);
+ assert.equal((await handle(req('/api/galleries'),env)).status,401);
+ assert.equal((await handle(new Request('https://other.example.test/'),env,good)).status,503);
+ const response=await api('/');assert.equal(response.status,200);assert.equal(response.headers.get('cache-control'),'private, no-store');
+});
+test('JWT verified against issuer, audience, allowlist, key and expiration',async()=>{
+ const pair=await crypto.subtle.generateKey({name:'RSASSA-PKCS1-v1_5',modulusLength:2048,publicExponent:new Uint8Array([1,0,1]),hash:'SHA-256'},true,['sign','verify']);
+ const jwk=await crypto.subtle.exportKey('jwk',pair.publicKey);jwk.kid='test-key';
+ const enc=o=>Buffer.from(JSON.stringify(o)).toString('base64url');
+ const now=Math.floor(Date.now()/1000);
+ const token=async changes=>{const p=enc({alg:'RS256',kid:'test-key'})+'.'+enc({iss:env.ACCESS_ISSUER,aud:[env.ACCESS_AUDIENCE],email:actor,iat:now,exp:now+60,...changes});return p+'.'+Buffer.from(await crypto.subtle.sign('RSASSA-PKCS1-v1_5',pair.privateKey,new TextEncoder().encode(p))).toString('base64url');};
+ const fetcher=async()=>Response.json({keys:[jwk]});
+ const verify=async t=>verifyAccess(new Request(origin,{headers:{'Cf-Access-Jwt-Assertion':t}}),env,fetcher);
+ assert.equal(await verify(await token({})),actor);
+ for(const ch of [{email:'intruder@example.test'},{aud:['wrong']},{exp:now-1},{iss:'https://bad.example.test'}])assert.equal(await verify(await token(ch)),null);
+ const valid=await token({});assert.equal(await verify(valid.slice(0,-10)+'AAAAAAAAAA'),null);
+});
+test('gallery lifecycle, concurrent edits, validation, audit and preferences',async()=>{
+ assert.equal((await api('/api/galleries','POST',{title:'Wrong',session_type:'Personal',expires_at:null},'https://other.example.test')).status,403);
+ assert.equal((await api('/api/galleries','POST',{title:'',session_type:'Personal',expires_at:null})).status,400);
+ assert.equal((await api('/api/galleries','POST',{title:'Bad date',session_type:'Personal',expires_at:'2027-02-31'})).status,400);
+ assert.equal((await api('/api/galleries','POST',{title:'x'.repeat(5000)})).status,400);
+ const create=await api('/api/galleries','POST',{title:'Estudio ficticio',session_type:'Personal',expires_at:'2027-02-01'});assert.equal(create.status,201);
+ const g=(await create.json()).gallery,path='/api/galleries/'+g.id;
+ assert.equal(g.state,'draft');assert.equal(g.revision,1);
+ assert.equal((await api(path,'PATCH',{title:'Renamed',session_type:'Boda',expires_at:null,revision:1})).status,200);
+ assert.equal((await api(path,'PATCH',{archive:true,revision:1})).status,409);
+ assert.equal((await api(path,'PATCH',{archive:true,revision:2})).status,200);
+ assert.equal((await api(path,'PATCH',{restore:true,revision:3})).status,200);
+ assert.equal((await api(path,'PATCH',{state:'delivered',revision:4})).status,400);
+ assert.equal((await api(path,'DELETE')).status,405);
+ const result=(await (await api('/api/galleries')).json()).galleries;assert.equal(result.length,1);assert.equal(result[0].state,'draft');assert.equal(result[0].revision,4);
+ assert.deepEqual(sql.prepare('SELECT action FROM manager_audit ORDER BY revision').all().map(x=>x.action),['created','edited','archived','restored']);
+ assert.equal((await (await api('/api/session')).json()).hide_tour,false);
+ assert.equal((await api('/api/preferences','PATCH',{hide_tour:true})).status,200);
+ assert.equal((await (await api('/api/session')).json()).hide_tour,true);
+});

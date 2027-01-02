@@ -25,3 +25,6 @@ La rama staging tiene un preview estable de Cloudflare Pages. Solo contiene mate
 
 
 La guía rápida de seis pasos aparece en cada visita hasta que se marca «No volver a mostrar automáticamente»; solo esa preferencia se guarda en localStorage del navegador. Se puede abrir o reactivar desde el botón Guía rápida. La vista previa usa un canvas que compone fotos públicas con marcas de agua diagonales y repetidas; el original de demostración sigue siendo público. La versión real generará derivados marcados del lado servidor y no entregará originales sin autorización. Ninguna marca de agua es infalible.
+
+## F3B — Base privada
+El paquete `manager-app/` prepara un Worker independiente con D1 y Cloudflare Access, sin desplegar ni habilitar por defecto. Revisa `manager-app/README.md` antes de activar el entorno privado. El catálogo público y la demo siguen independientes.

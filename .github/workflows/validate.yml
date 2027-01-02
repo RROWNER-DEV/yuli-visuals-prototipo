@@ -18,6 +18,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - run: node --test manager-app/tests/manager.test.mjs
+      - run: node --check manager-app/public/manager.mjs
       - run: python tests/static.py
       - run: for file in js/*.js; do node --check "$file"; done
       - run: pip install playwright==1.51.0
@@ -25,3 +27,4 @@ jobs:
       - run: python tests/smoke.py
       - run: python tests/carousel_webkit.py
       - run: python tests/manager_demo.py
+

@@ -43,3 +43,6 @@ F1/F2: pruebas Chromium y WebKit aprobadas (run 53214716957); Ricardo confirmó 
 
 ### F3A — Guía y marca de agua iteradas
 Guía de seis pasos en modal nativo con resaltado de controles, progreso, navegación anterior/siguiente/cerrar y preferencia local de no mostrar automáticamente (solo esa clave, sin persistencia de datos ficticios). Reapertura manual disponible. La vista de cliente compone en canvas de 600×600 una cuadrícula diagonal y escalonada de marcas translúcidas YULI VISUALS, físicamente dibujadas en sus píxeles; los activos fuente son públicos y se cargan en navegador exclusivamente en esta demo. El producto real debe generar derivados del lado servidor sin exponer los originales y ofrecer descarga final únicamente tras autorización. No se garantiza imposibilidad de eliminación de marcas.
+
+## F3B — Candidato del Manager privado
+Paquete independiente manager-app con Worker, autenticación Access criptográficamente verificada, migración D1, CRUD limitado a preparación y archivo reversible, auditoría, guía persistente por cuenta, caducidad prevista. Pruebas locales con SQLite y JWT de prueba. No activado en Cloudflare; pendiente confirmar correos/roles y configurar hostname/Access/D1 de staging separado. F4/F5 todavía no entregan fotos, enlaces ni notificaciones reales.

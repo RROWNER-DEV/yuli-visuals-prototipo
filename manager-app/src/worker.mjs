@@ -1,3 +1,4 @@
+import {storageRoute} from '../../storage-app/src/manager.mjs';
 import {authConfigured,verifyAccess} from './auth.mjs';
 const headers={'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff','X-Frame-Options':'DENY','Referrer-Policy':'no-referrer','X-Robots-Tag':'noindex, nofollow, noarchive','Permissions-Policy':'camera=(), microphone=(), geolocation=()','Content-Security-Policy':"default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; form-action 'none'; frame-ancestors 'none'; base-uri 'none'"};
 const json=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{...headers,'Content-Type':'application/json; charset=utf-8'}});
@@ -38,6 +39,7 @@ export async function handle(request,env,verify=verifyAccess){
   if(!['GET','POST','PATCH'].includes(method))return error('method_not_allowed',405);
   if(method!=='GET'&&request.headers.get('origin')!==env.MANAGER_ORIGIN)return error('origin_rejected',403);
   try{
+    if(path==='/api/storage'||path.startsWith('/api/storage/'))return await storageRoute({request,env,actor,respond:json,fail:error});
     if(path==='/api/session'&&method==='GET'){
       const p=await db.prepare('SELECT hide_tour FROM manager_preferences WHERE actor=?').bind(actor).first();
       return json({authenticated:true,hide_tour:!!p?.hide_tour,features:{photos:false,client_portal:false,notifications:false}});

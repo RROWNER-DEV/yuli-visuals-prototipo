@@ -8,3 +8,5 @@
   X-Robots-Tag: noindex, nofollow, noarchive
 /demo-manager/*
   X-Robots-Tag: noindex, nofollow, noarchive
+/demo-storage/*
+  X-Robots-Tag: noindex, nofollow, noarchive

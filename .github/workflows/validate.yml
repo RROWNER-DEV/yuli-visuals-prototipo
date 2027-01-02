@@ -20,6 +20,7 @@ jobs:
           node-version: '22'
       - run: node --test manager-app/tests/manager.test.mjs
       - run: node --test portal-app/tests/portal.test.mjs
+      - run: node --test storage-app/tests/storage.test.mjs
       - run: node --check manager-app/public/manager.mjs
       - run: python tests/static.py
       - run: for file in js/*.js; do node --check "$file"; done
@@ -29,4 +30,5 @@ jobs:
       - run: python tests/carousel_webkit.py
       - run: python tests/manager_demo.py
       - run: python tests/client_portal.py
+      - run: python tests/storage_demo.py
 

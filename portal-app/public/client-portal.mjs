@@ -5,7 +5,8 @@ export function mountPortal(root,provider){
  let data=null,picks=new Set(),filter='all',current=null,busy=false,note='';
  const viewer=el('dialog');viewer.setAttribute('aria-label','Visor de fotografías');document.body.append(viewer);
  function media(p,final=false){return provider.media(p,final);}
- function close(){if(viewer.open)viewer.close();}
+ function close(){if(viewer.open)viewer.close();viewer.replaceChildren();current=null;}
+ viewer.addEventListener('close',()=>{if(!viewer.open){viewer.replaceChildren();current=null;}});
  function open(p){current=p.id;renderViewer();if(!viewer.open)viewer.showModal();}
  const favorite=p=>{const b=btn(picks.has(p.id)?'✓ Seleccionada':'♡ Elegir',()=>{toggle(p.id);},'favorite');b.setAttribute('aria-label',(picks.has(p.id)?'Quitar':'Elegir')+' '+p.name);b.setAttribute('aria-pressed',String(picks.has(p.id)));return b;};
  function toggle(id){if(data.state!=='selection'||data.submitted||busy)return;if(picks.has(id))picks.delete(id);else if(picks.size<data.limit)picks.add(id);else note='Puedes seleccionar hasta '+data.limit+' fotografías.';render();if(viewer.open)renderViewer();}

@@ -31,3 +31,6 @@ El paquete `manager-app/` prepara un Worker independiente con D1 y Cloudflare Ac
 
 ### F4: portal de clientes
 `/demo-portal/` shows selection and final delivery using public sample photos, entirely simulated. Private backend candidate and safety constraints are documented in [portal-app/README.md](portal-app/README.md). Not enabled for actual clients.
+
+### F5A: almacenamiento propio
+La demo `/demo-storage/` permite revisar proveedores e importación local. Google Drive OAuth y adaptador privado preparados en [storage-app/README.md](storage-app/README.md), desactivados. OneDrive/Dropbox previstos; iCloud como fuente mediante Archivos. Ninguna cuenta ni almacenamiento real contratado.

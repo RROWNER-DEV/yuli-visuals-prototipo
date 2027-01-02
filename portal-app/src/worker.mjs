@@ -1,3 +1,5 @@
+import {googleStorage} from '../../storage-app/src/storage.mjs';
+import {connectedGoogle,googleConfig} from '../../storage-app/src/oauth.mjs';
 const security={'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff','X-Frame-Options':'DENY','Referrer-Policy':'no-referrer','X-Robots-Tag':'noindex, nofollow, noarchive','Content-Security-Policy':"default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; form-action 'none'; frame-ancestors 'none'; base-uri 'none'",'Permissions-Policy':'camera=(), microphone=(), geolocation=()'};
 const json=(v,status=200,extra={})=>new Response(JSON.stringify(v),{status,headers:{...security,'Content-Type':'application/json; charset=utf-8',...extra}});
 const fail=(status)=>json({error:'gallery_unavailable'},status);
@@ -24,7 +26,7 @@ async function session(request,db){
 const safeSelected=p=>{try{const ids=JSON.parse(p.selected_json);return Array.isArray(ids)?ids.filter(x=>typeof x==='string'&&idPattern.test(x)):[];}catch{return [];}};
 export async function handle(request,env){
  const u=new URL(request.url),path=u.pathname,method=request.method;
- if(env.PORTAL_ENABLED!=='true'||u.protocol!=='https:'||u.origin!==env.PORTAL_ORIGIN||!env.DB||!env.ASSETS||!env.PHOTOS)return fail(503);
+ if(env.PORTAL_ENABLED!=='true'||u.protocol!=='https:'||u.origin!==env.PORTAL_ORIGIN||!env.DB||!env.ASSETS||!(env.STORAGE_PROVIDER==='google'?googleConfig(env):env.PHOTOS))return fail(503);
  if(!path.startsWith('/api/')){
   if(!['GET','HEAD'].includes(method)||!['/','/index.html','/client-portal.css','/client-portal.mjs','/portal.mjs'].includes(path))return fail(404);
   const a=await env.ASSETS.fetch(request),h=new Headers(a.headers);for(const [k,v] of Object.entries(security))h.set(k,v);return new Response(a.body,{status:a.status,headers:h});
@@ -65,7 +67,14 @@ export async function handle(request,env){
   const key=final?a?.final_key:a?.preview_key;
   // Only role-specific derivatives from a private bucket; no fallback to originals.
   if(!key||!key.startsWith((final?'final/':'preview/')+p.gallery_id+'/'))return fail(404);
-  const object=await env.PHOTOS.get(key);if(!object)return fail(404);
+  let object;
+  if(env.STORAGE_PROVIDER==='google'){
+   const role=final?'final':'preview';
+   const ref=await db.prepare('SELECT provider,object_key AS key,file_id AS fileId,mime_type AS type,size,digest FROM storage_objects WHERE asset_id=? AND role=?').bind(m[1],role).first();
+   if(!ref||ref.provider!=='google')return fail(404);
+   object=await googleStorage(await connectedGoogle(env)).get({role,gallery:p.gallery_id,asset:m[1],ref});
+  }else{object=await env.PHOTOS.get(key);}
+  if(!object)return fail(404);
   const type=object.httpMetadata?.contentType;if(!['image/jpeg','image/png','image/webp'].includes(type))return fail(404);
   const h={...security,'Content-Type':type};if(m[2]==='download')h['Content-Disposition']='attachment; filename="YuliVisuals-'+m[1]+'.'+({'image/jpeg':'jpg','image/png':'png','image/webp':'webp'}[type])+'"';
   return new Response(object.body,{headers:h});

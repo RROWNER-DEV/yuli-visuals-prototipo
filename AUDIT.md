@@ -52,3 +52,6 @@ Sustituida la guía expositiva por ocho acciones en simulador local: bandeja, al
 
 ## F4 — Portal de clientes (2027-01-01)
 Demo selection, preview viewer, repeated watermark, favorite limit, confirmation and simulated final download. Public photos only. Private candidate Worker and D1 migration for scoped assets, hashed grants/sessions and final download gating. Manager issuance/revocation endpoints gated off. No actual client data, deployment of private workers, paid storage or production changes. Next F5: private derivative processing/upload, Manager integration, approval, retention and deployment tests. See portal-app/README.md.
+
+## F5A — Almacenamiento propio / BYOS
+Se corrigió el canvas residual del visor al cerrar (fallo del test F4). Demo de configuración y selección local de archivos, no subida real. Adaptadores de Google Drive y R2, OAuth con scope drive.file, PKCE/estado vinculado al actor, credenciales cifradas, integridad de derivados y referencias privadas. OneDrive/Dropbox previstos; iCloud desde Archivos. Sin activación ni gastos. Pendiente F5B: procesamiento servidor, carga real, prueba con cuenta autorizada, permisos, cuotas y publicación privada. Ver storage-app/README.md.

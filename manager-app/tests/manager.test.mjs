@@ -6,7 +6,7 @@ import {handle} from '../src/worker.mjs';
 import {verifyAccess} from '../src/auth.mjs';
 const origin='https://manager-staging.example.test',actor='test@example.test';
 const sql=new DatabaseSync(':memory:');
-for(const file of ['0001_manager.sql','0002_portal.sql'])sql.exec(readFileSync(new URL('../migrations/'+file,import.meta.url),'utf8'));
+for(const file of ['0001_manager.sql','0002_portal.sql','0003_storage.sql'])sql.exec(readFileSync(new URL('../migrations/'+file,import.meta.url),'utf8'));
 const db={prepare(query){
   const make=args=>({first:async()=>sql.prepare(query).get(...args)||null,all:async()=>({results:sql.prepare(query).all(...args)}),run:async()=>({meta:{changes:Number(sql.prepare(query).run(...args).changes)}})});
   return {...make([]),bind:(...args)=>make(args)};
@@ -70,4 +70,30 @@ test('portal issuance is gated, scoped and revocable without storing raw tokens'
  assert.equal((await call('PATCH',{revoke:true})).status,200);
  assert.equal((await (await call('GET')).json()).access,null);
  assert.equal((await call('POST',{days:30,max_selection:1})).status,201);
+});
+test('storage OAuth state is bound to authenticated manager, single use and encrypted',async()=>{
+ const {storageRoute}=await import('../../storage-app/src/manager.mjs');
+ const {nonce}=await import('../../storage-app/src/oauth.mjs');
+ const config={...env,GOOGLE_STORAGE_ENABLED:'true',GOOGLE_CLIENT_ID:'fictional_id',GOOGLE_CLIENT_SECRET:'fictional_secret',STORAGE_ENCRYPTION_KEY:nonce()};
+ const respond=(body,status=200)=>Response.json(body,{status});
+ const fail=(error,status)=>respond({error},status);
+ const providerCalls=[];
+ const fetcher=async(url,opts)=>{providerCalls.push(url);
+  if(url==='https://oauth2.googleapis.com/token')return Response.json({access_token:'fictional_access',refresh_token:'fictional_refresh',token_type:'Bearer',scope:'https://www.googleapis.com/auth/drive.file'});
+  if(url.startsWith('https://www.googleapis.com/drive/v3/files?')){assert.equal(JSON.parse(opts.body).mimeType,'application/vnd.google-apps.folder');return Response.json({id:'fakeRoot1234',mimeType:'application/vnd.google-apps.folder'});}
+  if(url.includes('/about?'))return Response.json({storageQuota:{usage:'100',limit:'1000'}});
+  throw Error('unexpected');
+ };
+ const call=(path,method='GET',user=actor)=>storageRoute({request:req(path,method),env:config,actor:user,respond,fail,fetcher});
+ assert.equal((await (await api('/api/storage')).json()).enabled,false);
+ assert.equal((await api('/api/storage/google/start','POST',{},'https://wrong.test')).status,403);
+ const start=await call('/api/storage/google/start','POST'),u=new URL((await start.json()).url),state=u.searchParams.get('state');
+ const row=sql.prepare('SELECT * FROM storage_oauth_states').get();assert.notEqual(row.state_hash,state);assert.ok(row.verifier_cipher.includes('.'));
+ const callback='/api/storage/google/callback?state='+state+'&code=fictional';
+ assert.equal((await call(callback,'GET','other@example.test')).status,403);assert.equal(providerCalls.length,0);
+ assert.equal((await call(callback)).status,303);
+ assert.equal((await call(callback)).status,403);assert.equal(providerCalls.length,2);
+ const conn=sql.prepare('SELECT * FROM storage_connections').get();assert.notEqual(conn.refresh_cipher,'fictional_refresh');
+ assert.equal((await call('/api/storage/google/start','POST')).status,409);
+ const status=await (await call('/api/storage')).json();assert.equal(status.connected,true);assert.equal(status.quota.used,100);assert.equal(JSON.stringify(status).includes('fictional'),false);
 });

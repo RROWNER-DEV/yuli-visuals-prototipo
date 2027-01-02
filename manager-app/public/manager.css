@@ -17,3 +17,5 @@
 .tour-highlight{outline:3px solid #b58a49;outline-offset:4px;scroll-margin-top:16px}
 @media(max-width:700px){.top-actions{flex-wrap:wrap;gap:8px}.top-actions .demo-badge{flex-basis:100%;width:max-content;flex:none}.top-actions .button{flex:1;min-width:0;font-size:13px;padding:9px}.tour-dialog{inset:auto 10px 10px 10px;width:auto;max-width:none;max-height:calc(100dvh - 20px);padding:16px}.tour-dialog h2{font-size:24px}}
 #form input{width:100%;height:45px;border:1px solid var(--line);background:var(--paper);color:var(--ink);border-radius:10px;padding:8px 12px;font:inherit}.record-buttons{display:flex;gap:8px;flex-wrap:wrap}.record-buttons .button{flex:1}.record-card{padding:18px}.record-card h3{font:400 23px/1.2 Georgia,serif;margin:14px 0 6px}
+
+.storage-settings{border:1px solid var(--line);background:var(--paper);padding:20px;border-radius:var(--radius);margin-bottom:24px}.storage-settings h2{font-size:25px}.storage-settings p{color:var(--muted)}

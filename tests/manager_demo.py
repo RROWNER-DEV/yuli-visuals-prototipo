@@ -29,14 +29,47 @@ with sync_playwright() as p:
             assert page.locator('meta[name=robots]').get_attribute('content')=='noindex,nofollow,noarchive'
             assert page.locator('.gallery-card').count()==4
             assert page.evaluate('document.documentElement.scrollWidth <= window.innerWidth')
+            assert page.locator('#tourDialog').is_visible()
+            assert '1 DE 6' in page.locator('#tourStep').inner_text()
+            page.locator('#nextTour').click()
+            assert '2 DE 6' in page.locator('#tourStep').inner_text()
+            assert page.locator('#newGallery').evaluate("(el)=>el.classList.contains('tour-highlight')")
+            page.locator('#prevTour').click()
+            assert '1 DE 6' in page.locator('#tourStep').inner_text()
+            page.locator('#closeTour').click()
+            page.reload(wait_until='domcontentloaded')
+            assert page.locator('#tourDialog').is_visible(), 'Tour should repeat until opted out'
+            for _ in range(5): page.locator('#nextTour').click()
+            assert '6 DE 6' in page.locator('#tourStep').inner_text()
+            page.locator('#hideTour').check()
+            page.locator('#nextTour').click()
+            assert not page.locator('#tourDialog').is_visible()
+            page.reload(wait_until='domcontentloaded')
+            assert not page.locator('#tourDialog').is_visible(), 'Tour opt-out should persist'
+            page.locator('#openTour').click()
+            assert page.locator('#tourDialog').is_visible()
+            assert page.locator('#hideTour').is_checked()
+            page.locator('#hideTour').uncheck()
+            page.keyboard.press('Escape')
+            assert not page.locator('#tourDialog').is_visible()
+            page.reload(wait_until='domcontentloaded')
+            assert page.locator('#tourDialog').is_visible(), 'Manual reopening can reenable the tour'
+            page.locator('#hideTour').check()
+            page.locator('#closeTour').click()
             page.locator('[data-view=selection]').click()
             assert page.locator('.gallery-card').count()==1
             page.locator('.gallery-card button').click()
             assert page.locator('#galleryDialog').is_visible()
+            page.locator('.preview-grid canvas[data-rendered=true]').nth(2).wait_for()
+            assert page.locator('.preview-grid canvas').count()==3
+            assert page.locator('.preview-grid img').count()==0
+            assert page.locator('.preview-grid canvas').first.evaluate("(c)=>c.width===600 && c.height===600 && c.getContext('2d').getImageData(300,300,1,1).data[3]===255")
             page.get_by_role('button',name='Registrar selección de prueba').click()
             assert 'Lista para entregar' in page.locator('#galleryDetail .status').inner_text()
             page.get_by_role('button',name='Marcar entrega de prueba').click()
             assert 'Entregada' in page.locator('#galleryDetail .status').inner_text()
+            assert page.locator('.preview-grid canvas').count()==0
+            assert page.locator('.preview-grid img').count()==3
             page.locator('#closeGallery').click()
             assert page.locator('#empty').is_visible()
             page.locator('#newGallery').click()
@@ -56,7 +89,8 @@ with sync_playwright() as p:
             assert page.locator('#countDelivered').inner_text()=='1'
             assert not errors,errors
             assert not writes,writes
-            print(f'PASS Manager demo {engine.name} {width}: gallery lifecycle, search, create, reset, no network writes, responsive')
+            print(f'PASS Manager demo {engine.name} {width}: tour traversal and preference, watermarked bitmap preview, gallery lifecycle, search, create, reset, no network writes, responsive')
             page.close()
         browser.close()
 server.shutdown()
+

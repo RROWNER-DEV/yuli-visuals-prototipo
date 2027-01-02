@@ -6,8 +6,9 @@
 <meta name="robots" content="noindex,nofollow,noarchive">
 <meta name="description" content="Demostración ficticia de Yuli Visuals Manager.">
 <title>Yuli Visuals — Manager · Demo</title>
-<link rel="stylesheet" href="../css/manager-demo.css?v=20270101-2">
-<script type="module" src="../js/manager-demo.js?v=20270101-2"></script>
+<link rel="stylesheet" href="../css/manager-demo.css?v=20270101-3">
+<script type="module" src="../js/manager-demo.js?v=20270101-3"></script>
+<link rel="stylesheet" href="../css/manager-training.css?v=20270101-3">
 </head>
 <body>
 <a class="skip" href="#main">Saltar al contenido</a>
@@ -26,7 +27,7 @@
 <main id="main" class="workspace">
 <header class="topbar">
   <div><p class="eyebrow">Tu estudio, organizado</p><h1 id="viewTitle">Hola, Yuli.</h1></div>
-  <div class="top-actions"><span class="demo-badge">Modo demo</span><button class="button secondary" id="openTour" type="button">? Guía rápida</button><button class="button primary" id="newGallery" type="button">+ Nueva galería</button></div>
+  <div class="top-actions"><span class="demo-badge">Modo demo</span><button class="button secondary" id="openTour" type="button">? Guía de práctica</button><button class="button primary" id="newGallery" type="button">+ Nueva galería</button></div>
 </header>
 <div class="notice" role="note"><strong>Vista de prueba.</strong> Todas las galerías son ficticias. No subas información real; los cambios de esta demo se borran al actualizar.</div>
 <noscript><p>Activa JavaScript para usar las funciones de demostración.</p></noscript>
@@ -59,13 +60,6 @@
     <div class="dialog-actions"><button class="button secondary" type="button" id="cancelCreate">Cancelar</button><button class="button primary" type="submit">Crear galería de prueba</button></div>
   </form>
 </dialog>
-<dialog id="tourDialog" class="tour-dialog" aria-labelledby="tourTitle" aria-describedby="tourText">
-  <div class="tour-head"><p id="tourStep" class="eyebrow" aria-live="polite"></p><button class="button close-button" type="button" id="closeTour" aria-label="Cerrar guía">✕</button></div>
-  <progress id="tourProgress" value="1" max="6" aria-label="Progreso de la guía"></progress>
-  <h2 id="tourTitle" tabindex="-1"></h2>
-  <p id="tourText"></p>
-  <label class="tour-preference"><input type="checkbox" id="hideTour"> No volver a mostrar automáticamente</label>
-  <div class="tour-actions"><button type="button" class="button secondary" id="prevTour">Anterior</button><button type="button" class="button primary" id="nextTour">Siguiente</button></div>
-</dialog>
+
 </body>
 </html>

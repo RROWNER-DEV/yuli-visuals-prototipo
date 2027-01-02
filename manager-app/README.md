@@ -26,3 +26,6 @@ Worker independiente de la web pública para no cambiar DNS, Pages ni la disponi
 
 ## Pruebas
 Node 22+ con node:sqlite: node --test manager-app/tests/manager.test.mjs desde raíz. Prueba local contra SQLite real con adaptador D1, JWT real firmado por llave de prueba, denegación por defecto, restricciones de origen, validación, concurrencia, auditoría y preferencia. No equivale a una prueba remota de Cloudflare Access, D1 o despliegue. No usa datos reales.
+
+## Entrenamiento interactivo (sin datos reales)
+El módulo compartido de práctica tiene ocho ejercicios con estado aislado en memoria. No puede enviar, descargar, crear galerías reales ni cambiar la base de datos. Solo la preferencia de no mostrar automáticamente se persiste por cuenta en el Manager privado; para la demo se guarda localmente. El archivo de preparación `prepare-training.mjs` copia tres fotos públicas de portafolio al directorio de activos del Worker antes de desplegar; no utilizar imágenes de clientes. Ejecutar desde cualquier directorio con `node manager-app/prepare-training.mjs` desde la raíz del repo. La práctica ilustra el futuro portal/almacenamiento, todavía no activos.

@@ -46,3 +46,6 @@ Guía de seis pasos en modal nativo con resaltado de controles, progreso, navega
 
 ## F3B — Candidato del Manager privado
 Paquete independiente manager-app con Worker, autenticación Access criptográficamente verificada, migración D1, CRUD limitado a preparación y archivo reversible, auditoría, guía persistente por cuenta, caducidad prevista. Pruebas locales con SQLite y JWT de prueba. No activado en Cloudflare; pendiente confirmar correos/roles y configurar hostname/Access/D1 de staging separado. F4/F5 todavía no entregan fotos, enlaces ni notificaciones reales.
+
+## F3B — Entrenamiento práctico
+Sustituida la guía expositiva por ocho acciones en simulador local: bandeja, alta, carga de tres fotos públicas con progreso, marca de agua, enlace ficticio, selección de cliente, entrega/descarga simulada, búsqueda, archivo y restauración. Estado de ejercicios solo en memoria; no toca las galerías ni llama a las APIs. Únicamente la preferencia de ocultar la guía puede guardarse separadamente. El Manager privado reutiliza el módulo; las fotos de la práctica se copian de activos públicos antes de desplegar el Worker.

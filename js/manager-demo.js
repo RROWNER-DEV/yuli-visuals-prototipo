@@ -120,42 +120,8 @@ $('resetDemo').addEventListener('click',()=>{galleries=initial.map(g=>({...g}));
 setView('all');
 
 
-// The preference is the only persistent value in the public demo.
-const tourKey='yuli-manager-tour-v1-hidden';
-const tourSteps=[
-  {title:'Tu estudio de un vistazo',text:'Aquí puedes ver cuántas galerías están en preparación, esperan selección, están listas o ya fueron entregadas. Toca una tarjeta para filtrar.',target:'.stats'},
-  {title:'Crea una galería',text:'Pulsa Nueva galería, elige el tipo de sesión y crea un ejemplo. En el Manager real podrás cargar las fotos y asignar el acceso al cliente.',target:'#newGallery'},
-  {title:'Encuentra tus trabajos',text:'Cambia de vista desde el menú o busca por nombre, tipo de sesión o referencia. También puedes ordenar las galerías.',target:'.filters'},
-  {title:'Abre una sesión',text:'Pulsa Ver galería para consultar su estado, las fotos seleccionadas y la vista del cliente con marcas de agua repetidas.',target:'.gallery-card'},
-  {title:'De la selección a la entrega',text:'Dentro de cada galería, abre la selección, registra las fotos elegidas y marca la entrega cuando estén listas. En la demo solo se simulan esos cambios.',target:'.gallery-card'},
-  {title:'Consulta la guía cuando quieras',text:'Puedes volver a abrir esta guía desde el botón superior. Para empezar de nuevo con los ejemplos, usa Restablecer demo.',target:'#openTour'}
-];
-let tourIndex=0,tourTarget=null,tourOpener=null;
-const tour=$('tourDialog');
-function hiddenPreference(){try{return localStorage.getItem(tourKey)==='1';}catch{return false;}}
-function saveTourPreference(){try{if($('hideTour').checked)localStorage.setItem(tourKey,'1');else localStorage.removeItem(tourKey);}catch{/* Storage may be disabled. */}}
-function clearTourTarget(){tourTarget?.classList.remove('tour-highlight');tourTarget=null;}
-function renderTour(){
-  clearTourTarget();
-  const step=tourSteps[tourIndex];
-  $('tourStep').textContent='GUÍA RÁPIDA · '+(tourIndex+1)+' DE '+tourSteps.length;
-  $('tourProgress').max=tourSteps.length;$('tourProgress').value=tourIndex+1;
-  $('tourTitle').textContent=step.title;$('tourText').textContent=step.text;
-  $('prevTour').disabled=tourIndex===0;$('nextTour').textContent=tourIndex===tourSteps.length-1?'Terminar':'Siguiente';
-  tourTarget=document.querySelector(step.target)||$('galleryHeading');
-  tourTarget.classList.add('tour-highlight');
-  tourTarget.scrollIntoView({block:'start',inline:'nearest',behavior:'instant'});
-}
-function startTour(){
-  if(tour.open)return;
-  tourOpener=document.activeElement;tourIndex=0;$('hideTour').checked=hiddenPreference();
-  renderTour();tour.showModal();$('tourTitle').focus({preventScroll:true});
-}
-function finishTour(){saveTourPreference();if(tour.open)tour.close();}
-$('openTour').addEventListener('click',startTour);
-$('closeTour').addEventListener('click',finishTour);
-$('prevTour').addEventListener('click',()=>{if(tourIndex>0){tourIndex--;renderTour();$('tourTitle').focus({preventScroll:true});}});
-$('nextTour').addEventListener('click',()=>{if(tourIndex===tourSteps.length-1)finishTour();else{tourIndex++;renderTour();$('tourTitle').focus({preventScroll:true});}});
-tour.addEventListener('cancel',event=>{event.preventDefault();finishTour();});
-tour.addEventListener('close',()=>{clearTourTarget();if(tourOpener?.isConnected&&tourOpener!==document.body)tourOpener.focus({preventScroll:true});else $('openTour').focus({preventScroll:true});tourOpener=null;});
-if(!hiddenPreference())startTour();
+// Training is isolated from the gallery examples and stores only the opt-out.
+import {installTraining} from './manager-training.js?v=20270101-3';
+const trainingKey='yuli-manager-training-v2-hidden';
+let trainingHidden=false;try{trainingHidden=localStorage.getItem(trainingKey)==='1';}catch{}
+installTraining({trigger:$('openTour'),photoBase:'../assets/photos/',initialHidden:trainingHidden,onPreference:value=>{try{if(value)localStorage.setItem(trainingKey,'1');else localStorage.removeItem(trainingKey);}catch{}}});

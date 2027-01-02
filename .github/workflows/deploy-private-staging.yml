@@ -1,0 +1,78 @@
+name: Deploy private Yuli staging
+on:
+  push:
+    branches: [staging]
+    paths:
+      - '.github/workflows/deploy-private-staging.yml'
+      - 'manager-app/**'
+      - 'portal-app/**'
+      - 'storage-app/**'
+      - 'package.json'
+      - 'package-lock.json'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: yuli-private-staging
+  cancel-in-progress: false
+jobs:
+  build:
+    if: github.ref == 'refs/heads/staging'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --ignore-scripts
+      - run: npm test
+      - run: node manager-app/prepare-training.mjs
+      - name: Generate staging-only configuration
+        run: |
+          node --input-type=module <<'NODE'
+          import {writeFileSync} from 'node:fs';
+          const base = {
+            account_id: 'b23015b0ff4626cd1d1b0f8ed5aed908',
+            main: 'src/worker.mjs',
+            compatibility_date: '2026-12-31',
+            workers_dev: false,
+            preview_urls: false,
+            keep_vars: true,
+            send_metrics: false,
+            assets: {directory:'./public', binding:'ASSETS', run_worker_first:true},
+            d1_databases: [{binding:'DB', database_name:'yulivisuals-staging', database_id:'4cccb143-bb44-4e3a-923a-003d0e54295a'}]
+          };
+          // No routes or personal variables: set them manually after Access verification.
+          // Missing feature flags are fail-closed. Preserve dashboard variables and secrets.
+          const manager = {...base, name:'yulivisuals-manager-staging',
+            compatibility_flags:['nodejs_compat'],
+            vars:{MANAGER_ORIGIN:'https://manager-staging.yulivisuals.com',
+              PORTAL_ORIGIN:'https://galerias-staging.yulivisuals.com',
+              ACCESS_ISSUER:'https://bold-king-474a.cloudflareaccess.com',
+              ACCESS_AUDIENCE:'d1d0e5fda99876746155079aa6fe41ae3175b84a093933b4e29e84573c0f976e',
+              STORAGE_PROVIDER:'google', IMAGE_PROCESSING_MODE:'device', STORAGE_MAX_BYTES:'104857600'}};
+          const portal = {...base, name:'yulivisuals-portal-staging',
+            vars:{PORTAL_ORIGIN:'https://galerias-staging.yulivisuals.com', MANAGER_ORIGIN:'https://manager-staging.yulivisuals.com', STORAGE_PROVIDER:'google'}};
+          writeFileSync('manager-app/wrangler.local.jsonc',JSON.stringify(manager,null,2));
+          writeFileSync('portal-app/wrangler.local.jsonc',JSON.stringify(portal,null,2));
+          NODE
+      - name: Bundle both Workers without publishing
+        run: |
+          npx --yes wrangler@4 deploy --config manager-app/wrangler.local.jsonc --dry-run --outdir "$RUNNER_TEMP/yuli-manager-build"
+          npx --yes wrangler@4 deploy --config portal-app/wrangler.local.jsonc --dry-run --outdir "$RUNNER_TEMP/yuli-portal-build"
+      - name: Deploy only if enabled and credentials are available
+        if: github.ref == 'refs/heads/staging' && vars.YULI_STAGING_DEPLOY == 'true'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.YULI_STAGING_CLOUDFLARE_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: b23015b0ff4626cd1d1b0f8ed5aed908
+        run: |
+          set -euo pipefail
+          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then
+            echo "::error::Missing dedicated Yuli staging deployment token"
+            exit 1
+          fi
+          npx --yes wrangler@4 deploy --config manager-app/wrangler.local.jsonc
+          npx --yes wrangler@4 deploy --config portal-app/wrangler.local.jsonc

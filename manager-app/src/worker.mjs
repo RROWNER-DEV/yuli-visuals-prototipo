@@ -1,6 +1,8 @@
+import {uploadRoute,uploadsConfigured} from '../../storage-app/src/upload.mjs';
+import {deliveryRoute} from '../../storage-app/src/delivery.mjs';
 import {storageRoute} from '../../storage-app/src/manager.mjs';
 import {authConfigured,verifyAccess} from './auth.mjs';
-const headers={'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff','X-Frame-Options':'DENY','Referrer-Policy':'no-referrer','X-Robots-Tag':'noindex, nofollow, noarchive','Permissions-Policy':'camera=(), microphone=(), geolocation=()','Content-Security-Policy':"default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; form-action 'none'; frame-ancestors 'none'; base-uri 'none'"};
+const headers={'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff','X-Frame-Options':'DENY','Referrer-Policy':'no-referrer','X-Robots-Tag':'noindex, nofollow, noarchive','Permissions-Policy':'camera=(), microphone=(), geolocation=()','Content-Security-Policy':"default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; connect-src 'self'; form-action 'none'; frame-ancestors 'none'; base-uri 'none'"};
 const json=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{...headers,'Content-Type':'application/json; charset=utf-8'}});
 const error=(code,status)=>json({error:code},status);
 const types=['Personal','Boda','Eventos','Negocios','Familia','Otro'];
@@ -42,7 +44,7 @@ export async function handle(request,env,verify=verifyAccess){
     if(path==='/api/storage'||path.startsWith('/api/storage/'))return await storageRoute({request,env,actor,respond:json,fail:error});
     if(path==='/api/session'&&method==='GET'){
       const p=await db.prepare('SELECT hide_tour FROM manager_preferences WHERE actor=?').bind(actor).first();
-      return json({authenticated:true,hide_tour:!!p?.hide_tour,features:{photos:false,client_portal:false,notifications:false}});
+      return json({authenticated:true,hide_tour:!!p?.hide_tour,features:{photos:uploadsConfigured(env),processing:uploadsConfigured(env)?env.IMAGE_PROCESSING_MODE:null,client_portal:uploadsConfigured(env)&&env.PORTAL_LINKS_ENABLED==='true',notifications:false}});
     }
     if(path==='/api/preferences'&&method==='PATCH'){
       let b;try{b=await body(request);}catch{return error('invalid_body',400);}
@@ -65,6 +67,8 @@ export async function handle(request,env,verify=verifyAccess){
       return json({gallery:await db.prepare('SELECT '+fields+' FROM galleries WHERE id=?').bind(id).first()},201);
     }
     const id=path.split('/')[3];
+    if(path==='/api/galleries/'+id+'/photos'&&uuid.test(id||''))return await uploadRoute({request,env,actor,gallery:id,respond:json,fail:error});
+    if(path==='/api/galleries/'+id+'/workflow'&&uuid.test(id||'')&&method==='POST'){let b;try{b=await body(request);}catch{return error('invalid_body',400);}return await deliveryRoute({env,actor,gallery:id,body:b,respond:json,fail:error});}
     if(path==='/api/galleries/'+id+'/portal'&&uuid.test(id||'')){
       let origin;try{origin=new URL(env.PORTAL_ORIGIN);}catch{return error('portal_not_configured',503);}
       if(env.PORTAL_LINKS_ENABLED!=='true'||origin.protocol!=='https:'||origin.origin!==env.PORTAL_ORIGIN)return error('portal_not_configured',503);

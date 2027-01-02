@@ -21,7 +21,7 @@ El pipeline de GitHub ejecuta estas pruebas en staging/main. Revisar los cambios
 Actualizar contenido comercial solo con autorización de Yuli. Conservar originales y comprobar derechos de publicación de fotos y videos; no borrar activos antiguos hasta confirmar que ninguna URL externa los usa. No añadir secretos al repositorio público. Si se añade envío directo, pagos, analítica o cuentas, diseñar backend y revisar privacidad previamente.
 
 ## Revisión pública del candidato
-La rama staging tiene un preview estable de Cloudflare Pages. Solo contiene material de portafolio ya publicado; no utilizar para documentos privados ni galerías de clientes. Los originales de futuras galerías se almacenarán fuera de Git, con controles de acceso separados. El Manager real y el portal privado aún no están implementados. La ruta `/demo-manager/` es una maqueta interactiva de revisión exclusivamente para staging, con datos fijos de ejemplo y sin persistencia de galerías, cuentas, cargas ni conexiones de escritura. No debe pasar a producción como panel real. No contiene ni acepta archivos privados.
+La rama staging tiene un preview estable de Cloudflare Pages. Solo contiene material de portafolio ya publicado; no utilizar para documentos privados ni galerías de clientes. Los originales de futuras galerías se almacenarán fuera de Git, con controles de acceso separados. El Manager real y el portal privado son candidatos implementados, aún no activados. La ruta `/demo-manager/` es una maqueta interactiva de revisión exclusivamente para staging, con datos fijos de ejemplo y sin persistencia de galerías, cuentas, cargas ni conexiones de escritura. No debe pasar a producción como panel real. No contiene ni acepta archivos privados.
 
 
 La guía rápida de seis pasos aparece en cada visita hasta que se marca «No volver a mostrar automáticamente»; solo esa preferencia se guarda en localStorage del navegador. Se puede abrir o reactivar desde el botón Guía rápida. La vista previa usa un canvas que compone fotos públicas con marcas de agua diagonales y repetidas; el original de demostración sigue siendo público. La versión real generará derivados marcados del lado servidor y no entregará originales sin autorización. Ninguna marca de agua es infalible.
@@ -34,3 +34,7 @@ El paquete `manager-app/` prepara un Worker independiente con D1 y Cloudflare Ac
 
 ### F5A: almacenamiento propio
 La demo `/demo-storage/` permite revisar proveedores e importación local. Google Drive OAuth y adaptador privado preparados en [storage-app/README.md](storage-app/README.md), desactivados. OneDrive/Dropbox previstos; iCloud como fuente mediante Archivos. Ninguna cuenta ni almacenamiento real contratado.
+
+
+### F5B: carga y entrega privada
+Procesamiento de vistas de 1000 px con marcas repetidas, carga de derivados privados, selección y entrega explícita, con límites de almacenamiento. El procesamiento en dispositivo es el candidato inicial para evitar un plan de CPU de pago; falta validar en Cloudflare real. La demo /demo-storage/ permite probar las marcas localmente. Ver [storage-app/README.md](storage-app/README.md). Flags privados desactivados; no cambios en producción.

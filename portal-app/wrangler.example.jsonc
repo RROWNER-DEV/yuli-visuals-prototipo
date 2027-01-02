@@ -6,6 +6,6 @@
  "preview_urls":false,
  "assets":{"directory":"./public","binding":"ASSETS","run_worker_first":true},
  "vars":{"PORTAL_ENABLED":"false","GOOGLE_STORAGE_ENABLED":"false"}
- // Configure dedicated HTTPS origin, same staging D1 and private derivative R2 binding PHOTOS.
+ // Configure dedicated HTTPS origin, same staging D1 and explicit STORAGE_PROVIDER (google or r2) and corresponding private derivative storage.
  // No public bucket. Set edge rate limit before enabling; never log request bodies or cookies.
 }

@@ -18,10 +18,12 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - run: npm ci --ignore-scripts
       - run: node --test manager-app/tests/manager.test.mjs
       - run: node --test portal-app/tests/portal.test.mjs
-      - run: node --test storage-app/tests/storage.test.mjs
-      - run: node --check manager-app/public/manager.mjs
+      - run: node --test storage-app/tests/*.test.mjs
+      - run: node --check manager-app/public/manager.mjs && node --check manager-app/public/gallery-workflow.mjs && node --check manager-app/public/photo-prepare.mjs
+      - run: cmp manager-app/public/photo-prepare.mjs js/photo-prepare.js
       - run: python tests/static.py
       - run: for file in js/*.js; do node --check "$file"; done
       - run: pip install playwright==1.51.0

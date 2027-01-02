@@ -25,6 +25,10 @@ with sync_playwright() as p:
             assert '1 archivos seleccionados' in page.locator('#fileSummary').inner_text()
             page.get_by_role('button',name='Quitar selección').click()
             assert 'No hay archivos' in page.locator('#fileSummary').inner_text()
+            page.get_by_role("button",name="Probar con foto de ejemplo").click()
+            page.locator("canvas[data-ready=true]").wait_for(timeout=20000)
+            assert "No se subió ninguna fotografía" in page.locator("#processStatus").inner_text()
+            assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
             assert not writes
             page.close()
         browser.close()

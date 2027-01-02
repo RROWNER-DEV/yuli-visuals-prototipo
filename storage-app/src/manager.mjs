@@ -1,15 +1,17 @@
 import {authorizeURL,exchange,nonce,digest,seal,unseal,googleConfig,connectedGoogle} from './oauth.mjs';
+import {uploadsConfigured} from './upload.mjs';
 import {googleStorage} from './storage.mjs';
 const now=()=>Math.floor(Date.now()/1000);
 // Return structured status; never return credentials or storage provider file identifiers.
 export async function storageRoute({request,env,actor,respond,fail,fetcher=fetch}){
  const url=new URL(request.url),path=url.pathname,method=request.method,db=env.DB;
  if(path==='/api/storage'&&method==='GET'){
+  if(env.STORAGE_PROVIDER==='r2')return respond({enabled:!!env.PHOTOS,connected:!!env.PHOTOS,provider:'r2',uploads:uploadsConfigured(env)});
   if(!googleConfig(env))return respond({enabled:false,connected:false,provider:'google',uploads:false});
   const c=await db.prepare("SELECT status FROM storage_connections WHERE provider='google'").first();
   if(c?.status!=='connected')return respond({enabled:true,connected:false,provider:'google',uploads:false});
   let quota=null;try{quota=await googleStorage(await connectedGoogle(env,fetcher)).quota();}catch{}
-  return respond({enabled:true,connected:true,provider:'google',quota,uploads:false});
+  return respond({enabled:true,connected:true,provider:'google',quota,uploads:uploadsConfigured(env)});
  }
  if(!googleConfig(env))return fail('storage_not_configured',503);
  const redirect=env.MANAGER_ORIGIN+'/api/storage/google/callback';

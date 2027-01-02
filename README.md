@@ -41,3 +41,8 @@ Procesamiento de vistas de 1000 px con marcas repetidas, carga de derivados priv
 
 ### F6A — Recuperación y notificaciones
 Reintento por archivo con identidades privadas y verificación, alertas internas de selección, reconexión Drive a la misma carpeta. Aplicar migraciones 0001–0007 solo a D1 dedicado de staging, revisar [STAGING.md](STAGING.md). No se habilitaron servicios reales.
+
+### F6C — recorrido integrado de revisión
+La navegación del catálogo incluye `/mis-fotos/` (ES/EN en la entrada). Es una entrada de demostración, no una búsqueda de clientes reales: el código DEMO de un proyecto ficticio creado en `/demo-manager/` funciona en la misma pestaña. Los metadatos de los proyectos creados se conservan en sessionStorage hasta cerrar la pestaña o restablecer la demo, sin fotos privadas, sin transferencia a otros dispositivos y sin escrituras de red. El portal permite confirmar la selección, regresar al Manager y autorizar la entrega de las muestras seleccionadas. Conserva la demo directa con fotos públicas para revisión libre.
+
+El candidato privado permite pegar el token completo como código (sin búsquedas de nombres ni códigos cortos), copiar enlace/código y compartir por WhatsApp o la hoja de compartir del dispositivo. Al crear una galería se abre la gestión de fotos. El enlace privado se muestra una sola vez; guardar antes de cerrar. No incluir el destino de producción en el catálogo antes de validar el Worker real.

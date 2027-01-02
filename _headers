@@ -10,3 +10,6 @@
   X-Robots-Tag: noindex, nofollow, noarchive
 /demo-storage/*
   X-Robots-Tag: noindex, nofollow, noarchive
+
+/mis-fotos/*
+  X-Robots-Tag: noindex, nofollow, noarchive

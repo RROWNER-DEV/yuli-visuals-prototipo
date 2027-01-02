@@ -50,7 +50,12 @@ export function installGalleryWorkflow({api,refresh,features}){
   }
   if(g.state==='ready'&&features.client_portal)section.append(button('Autorizar descarga final',()=>transition('deliver'),'button primary'));
   if(g.state==='delivered')section.append(node('p','Las fotografías autorizadas ya pueden descargarse con el enlace privado.'));
-  if(link){const input=node('input');input.readOnly=true;input.value=link;input.setAttribute('aria-label','Enlace privado');section.append(input,button('Copiar enlace',async()=>{try{await navigator.clipboard.writeText(link);notice='Enlace copiado.';render();}catch{input.select();}}));}
+  if(link){const input=node('input');input.readOnly=true;input.value=link;input.setAttribute('aria-label','Enlace privado');section.append(input,button('Copiar enlace',async()=>{try{await navigator.clipboard.writeText(link);notice='Enlace copiado.';render();}catch{input.select();}}));
+   const code=new URL(link).hash.slice(1);if(/^[a-f0-9]{64}$/.test(code)){const field=node('input');field.readOnly=true;field.value=code;field.setAttribute('aria-label','Código privado');section.append(node('p','El cliente también puede acceder con este código, desde Mis fotografías.'),field,button('Copiar código',async()=>{try{await navigator.clipboard.writeText(code);notice='Código copiado.';render();}catch{field.select();}}));}
+   if(navigator.share)section.append(button('Compartir con cliente',async()=>{try{await navigator.share({title:'Yuli Visuals',text:'Tus fotografías están listas para revisar.',url:link});}catch{}}));
+   const whatsapp=node('a','Compartir por WhatsApp','button secondary');whatsapp.href='https://wa.me/?text='+encodeURIComponent('Tus fotografías de Yuli Visuals: '+link);whatsapp.target='_blank';whatsapp.rel='noopener noreferrer';section.append(whatsapp);
+   section.append(node('p','Guarda o comparte el enlace antes de cerrar: por seguridad no podemos mostrarlo de nuevo.'));
+  }
   if(access&&features.client_portal)section.append(button('Revocar enlace',()=>{if(confirm('El cliente perderá acceso a esta galería. ¿Revocar?'))run(async()=>{await api('galleries/'+g.id+'/portal','PATCH',{revoke:true});link='';notice='Enlace revocado.';});}));
   section.className='workflow-actions';dialog.append(section);
   for(const b of dialog.querySelectorAll('button'))if(busy)b.disabled=true;

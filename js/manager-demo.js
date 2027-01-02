@@ -1,3 +1,4 @@
+import {projects,saveProjects} from './demo-projects.js';
 const photos = ['cinta-restaurante-2.jpg','cinta-cocteles-1.jpg','cinta-rosa-blanca-3.jpg','brunch-1.jpg','bar-3.jpg'];
 const initial = [
   {id:104,title:'Editorial de marca',type:'Negocios',status:'active',total:24,selected:0,cover:0},
@@ -11,6 +12,9 @@ const next={active:'selection',selection:'ready',ready:'delivered'};
 const actions={active:'Abrir selección de prueba',selection:'Registrar selección de prueba',ready:'Marcar entrega de prueba'};
 const steps=['active','selection','ready','delivered'];
 let galleries=initial.map(g=>({...g})), current='all', selectedId=null, nextId=105, opener=null;
+const restore=()=>{const stored=projects();galleries=[...initial.map(g=>({...g})),...stored];nextId=Math.max(104,...stored.map(g=>g.id))+1;};
+const persist=()=>saveProjects(galleries.filter(g=>g.id>=105));
+restore();
 const $=id=>document.getElementById(id);
 const el=(tag,cls,content)=>{
   const node=document.createElement(tag);
@@ -95,9 +99,17 @@ function renderDetail(){
   const grid=el('div','preview-grid');
   for(let i=0;i<3;i++){const f=el('figure');f.append(g.status==='delivered'?photo(g.cover+i):watermarkedPhoto(g.cover+i));grid.append(f);}preview.append(grid);root.append(preview);
   const controls=el('div','dialog-actions');
+  if(g.id>=105&&g.status!=='active'){
+    const code=ref(g), link=el('a','button secondary','Abrir como cliente');
+    link.href='../demo-portal/#'+code;controls.append(link);
+    const entry=el('a','button secondary','Ir a Mis fotografías');entry.href='../mis-fotos/';controls.append(entry);
+    const copy=btn('Copiar código de prueba','secondary',async()=>{try{await navigator.clipboard.writeText(code);announce('Código copiado: '+code);}catch{announce('Código: '+code);}});controls.append(copy);
+    root.append(el('p','reference','Código de prueba: '+code));
+    if(g.picks?.length)root.append(el('p','card-meta','Selección del cliente: '+g.picks.length+' fotos de muestra.'));
+  }
   if(next[g.status]){
     const advance=btn(actions[g.status],'primary',()=>{
-      const old=g.status;g.status=next[old];if(old==='selection')g.selected=Math.ceil(g.total/2);
+      const old=g.status;g.status=next[old];if(old==='selection'&&!g.picks?.length){g.selected=Math.ceil(g.total/2);g.picks=['1','2','3'];}persist();
       renderDetail();render();announce(ref(g)+' · '+labels[g.status]+' (solo demo).');
     });
     controls.append(advance);
@@ -110,13 +122,13 @@ $('newGallery').addEventListener('click',()=>{$('createForm').reset();$('createD
 $('createForm').addEventListener('submit',e=>{
   e.preventDefault();const type=$('sessionType').value,total=Number($('photoCount').value);
   if(!['Personal','Boda','Eventos','Negocios','Familia'].includes(type)||![12,24,40].includes(total))return;
-  const id=nextId++;galleries.push({id,title:type+' · Ejemplo '+id,type,total,status:'active',selected:0,cover:id%photos.length});
+  const id=nextId++;galleries.push({id,title:$('projectName').value.trim()||type+' · Ejemplo '+id,type,total,status:'active',selected:0,cover:id%photos.length});persist();
   closeDialog($('createDialog'));$('searchGallery').value='';setView('all');announce('Galería '+id+' creada solo para esta demo.');
 });
 $('closeCreate').addEventListener('click',()=>closeDialog($('createDialog')));$('cancelCreate').addEventListener('click',()=>closeDialog($('createDialog')));
 $('closeGallery').addEventListener('click',()=>closeDialog($('galleryDialog')));
 $('galleryDialog').addEventListener('close',()=>{selectedId=null;if(opener?.isConnected)opener.focus();else $('newGallery').focus();opener=null;});
-$('resetDemo').addEventListener('click',()=>{galleries=initial.map(g=>({...g}));nextId=105;$('searchGallery').value='';$('sortGallery').value='recent';setView('all');announce('Datos ficticios restaurados.');});
+$('resetDemo').addEventListener('click',()=>{galleries=initial.map(g=>({...g}));nextId=105;persist();$('searchGallery').value='';$('sortGallery').value='recent';setView('all');announce('Datos ficticios restaurados.');});
 setView('all');
 
 

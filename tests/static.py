@@ -26,7 +26,8 @@ assert len(set(parser.ids))==len(parser.ids), Counter(parser.ids)
 assert set(parser.anchors)<=set(parser.ids)
 manifest=os.getenv('ASSET_MANIFEST')
 known={x['path'] for x in json.loads(Path(manifest).read_text())} if manifest else set()
-assert all((ROOT/ref).is_file() or ref in known for ref in parser.refs), [ref for ref in parser.refs if not (ROOT/ref).is_file() and ref not in known]
+def exists(ref): return (ROOT/ref).is_file() or (ref.endswith('/') and (ROOT/ref/'index.html').is_file()) or ref in known
+assert all(map(exists,parser.refs)), [ref for ref in parser.refs if not exists(ref)]
 assert all(f.get('method')=='post' for f in parser.forms)
 assert 'form-action \'none\'' in (ROOT/'_headers').read_text()
 assert 'https://yulivisuals.com/' in code and 'vercel.app' not in code

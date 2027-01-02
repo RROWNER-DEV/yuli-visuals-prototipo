@@ -1,4 +1,5 @@
 export const translations = {
+  "Mis fotografías": "My photos",
   "Yuli Visuals | Fotografía y contenido en Allentown, PA": "Yuli Visuals | Photography & content in Allentown, PA",
   "Sobre mí": "About me",
   "Servicios": "Services",
@@ -206,3 +207,4 @@ export const translations = {
   "Quitar": "Remove",
   "Preparar consulta": "Prepare inquiry"
 };
+

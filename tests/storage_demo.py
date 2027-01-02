@@ -1,8 +1,17 @@
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+import struct,zlib
 from threading import Thread
 from playwright.sync_api import sync_playwright
 ROOT=Path(__file__).resolve().parents[1]
+def png(width,height):
+    def chunk(kind,data):
+        return struct.pack(">I",len(data))+kind+data+struct.pack(">I",zlib.crc32(kind+data)&0xffffffff)
+    row=b"\x00"+b"\x60\x88\x99"*width
+    encoder=zlib.compressobj()
+    packed=b"".join(encoder.compress(row) for _ in range(height))+encoder.flush()
+    return b"\x89PNG\r\n\x1a\n"+chunk(b"IHDR",struct.pack(">IIBBBBB",width,height,8,2,0,0,0))+chunk(b"IDAT",packed)+chunk(b"IEND",b"")
+
 class Handler(SimpleHTTPRequestHandler):
     def __init__(self,*a,**kw): super().__init__(*a,directory=str(ROOT),**kw)
     def log_message(self,*a): pass
@@ -29,6 +38,16 @@ with sync_playwright() as p:
             page.locator("canvas[data-ready=true]").wait_for(timeout=20000)
             assert "No se subió ninguna fotografía" in page.locator("#processStatus").inner_text()
             assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+            if width==390:
+                for w,h in ((4032,3024),(6000,4000),(8064,6048)):
+                    page.locator("#files").set_input_files({"name":"synthetic.png","mimeType":"image/png","buffer":png(w,h)})
+                    page.get_by_role("button",name="Preparar vistas de prueba").click()
+                    page.locator("canvas[data-ready=true]").wait_for(timeout=30000)
+                    assert f"original {w} × {h} px" in page.locator("#processedPhotos").inner_text()
+                    assert "1 vista preparada" in page.locator("#processStatus").inner_text()
+                page.locator("#files").set_input_files({"name":"invalid.jpg","mimeType":"image/jpeg","buffer":b"invalid"})
+                page.get_by_role("button",name="Preparar vistas de prueba").click()
+                page.get_by_text("El navegador no pudo abrir este formato.",exact=False).wait_for()
             assert not writes
             page.close()
         browser.close()

@@ -1,11 +1,11 @@
-import {preparePhoto} from './photo-prepare.mjs';
+import {preparePhoto,photoError} from './photo-prepare.mjs';
 const node=(tag,text,cls)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n;};
 const button=(text,fn,cls='button secondary')=>{const b=node('button',text,cls);b.type='button';b.onclick=fn;return b;};
 const labels={draft:'En preparación',selection:'Por seleccionar',ready:'Lista para entregar',delivered:'Entregada',archived:'Archivada'};
 export function installGalleryWorkflow({api,refresh,features}){
  const dialog=node('dialog');dialog.setAttribute('aria-label','Gestionar galería');document.body.append(dialog);let busy=false,g=null,notice='',link='';
  dialog.addEventListener('cancel',e=>{if(busy)e.preventDefault();});
- const run=async fn=>{if(busy)return;busy=true;render();try{await fn();}catch(e){notice=({upload_requires_review:'La carga necesita revisión. No vuelvas a subir ese archivo hasta comprobar el resultado.',storage_capacity:'No hay suficiente espacio disponible.',image_size:'La fotografía supera el tamaño permitido.',image_dimensions:'La fotografía supera las dimensiones piloto (12 MP) o es demasiado pequeña.',invalid_image:'Formato no compatible. Exporta la fotografía como JPEG.',upload_busy:'Otra carga está en curso o requiere revisión.',selection_incomplete:'El cliente aún no confirmó su selección.'})[e.message]||'No se pudo completar. Revisa el estado antes de reintentar.';}finally{busy=false;try{await reload();}catch{render();}}};
+ const run=async fn=>{if(busy)return;busy=true;render();try{await fn();}catch(e){notice=({upload_requires_review:'La carga necesita revisión. No vuelvas a subir ese archivo hasta comprobar el resultado.',storage_capacity:'No hay suficiente espacio disponible.',image_size:'La fotografía supera el tamaño permitido.',image_dimensions:features.processing==='device'?photoError(e):'La fotografía supera las dimensiones piloto del servidor (12 MP) o es demasiado pequeña.',invalid_image:'Formato no compatible. Exporta la fotografía como JPEG.',upload_busy:'Otra carga está en curso o requiere revisión.',selection_incomplete:'El cliente aún no confirmó su selección.'})[e.message]||(['image_input_size','image_decode','image_processing_failed','image_output_size'].includes(e.message)?photoError(e):'No se pudo completar. Revisa el estado antes de reintentar.');}finally{busy=false;try{await reload();}catch{render();}}};
  let photos=[],jobs=[],access=null;
  async function reload(){
   if(!g)return;const list=await api('galleries/'+g.id+'/photos');photos=list.photos;jobs=list.jobs;
@@ -20,7 +20,7 @@ export function installGalleryWorkflow({api,refresh,features}){
   if(jobs.some(j=>j.status==='pending'))dialog.append(node('p','Una carga está pendiente de revisión. No repitas la operación.','notice'));
   const section=node('section');
   if(g.state==='draft'){
-   const label=node('label','Añadir fotografías');const files=node('input');files.type='file';files.multiple=true;files.accept=features.processing==='device'?'image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif':'image/jpeg';files.disabled=busy;label.append(files);section.append(label,node('p',features.processing==='device'?'Se preparan en este dispositivo; formato compatible con el navegador. Máximo piloto: 12 MP.':'JPEG, máximo 20 MB y 12 MP. El servidor prepara las versiones.','card-meta'));
+   const label=node('label','Añadir fotografías');const files=node('input');files.type='file';files.multiple=true;files.accept=features.processing==='device'?'image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif':'image/jpeg';files.disabled=busy;label.append(files);section.append(label,node('p',features.processing==='device'?'Se preparan en este dispositivo; formato compatible con el navegador. Hasta 52 MP y 50 MiB de entrada; la versión final conserva sus dimensiones, si tu dispositivo puede procesarla. Para fotos grandes usa una computadora.':'JPEG, máximo 20 MB y 12 MP. El servidor prepara las versiones.','card-meta'));
    const send=button('Subir fotografías',()=>{const selected=[...files.files];if(!selected.length)return;run(async()=>{
     let done=0;for(const file of selected){
      notice='Preparando '+(done+1)+' de '+selected.length;render();const id=crypto.randomUUID();let payload=file,headers={'X-Upload-Id':id,'Content-Type':'image/jpeg'};

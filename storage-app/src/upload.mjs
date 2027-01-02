@@ -1,6 +1,6 @@
 import {googleConfig,connectedGoogle} from './oauth.mjs';
 import {googleStorage,r2Storage,sha256,objectKey,imageType,LIMITS} from './storage.mjs';
-import {processJPEG,MAX_INPUT,dimensionsAndOrientation} from './processor.mjs';
+import {processJPEG,MAX_INPUT,dimensionsAndOrientation,DEVICE_MAX_PIXELS,DEVICE_MAX_EDGE} from './processor.mjs';
 const idPattern=/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[0-9a-f]{12}$/;
 const epoch=()=>Math.floor(Date.now()/1000);
 const cap=env=>Number(env.STORAGE_MAX_BYTES);
@@ -18,7 +18,7 @@ export async function validateDevicePair(bytes,previewLength){
  if(!Number.isSafeInteger(previewLength)||previewLength<=0||previewLength>LIMITS.preview||bytes.byteLength-previewLength<=0||bytes.byteLength-previewLength>LIMITS.final)throw Error('image_size');
  const preview=bytes.slice(0,previewLength),final=bytes.slice(previewLength);
  if(imageType(preview)!=='image/jpeg'||imageType(final)!=='image/jpeg')throw Error('invalid_image');
- const p=dimensionsAndOrientation(preview,{clean:true}),f=dimensionsAndOrientation(final,{clean:true});
+ const p=dimensionsAndOrientation(preview,{clean:true}),f=dimensionsAndOrientation(final,{clean:true,maxPixels:DEVICE_MAX_PIXELS,maxEdge:DEVICE_MAX_EDGE});
  const ratio=Math.min(1,1000/Math.max(f.width,f.height));
  if(p.width!==Math.round(f.width*ratio)||p.height!==Math.round(f.height*ratio)||p.orientation!==1||f.orientation!==1||await sha256(preview)===await sha256(final))throw Error('image_dimensions');
  // This path trusts the authenticated Manager's local renderer. It does NOT attest pixels

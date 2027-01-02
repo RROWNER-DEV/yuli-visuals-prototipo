@@ -3,6 +3,7 @@
 import jpeg from 'jpeg-js';
 import {imageType,LIMITS} from './storage.mjs';
 export const MAX_INPUT=20*1024*1024, MAX_PIXELS=12_000_000;
+export const DEVICE_MAX_PIXELS=52_000_000, DEVICE_MAX_EDGE=10000;
 const FONT={
  Y:['10001','01010','00100','00100','00100','00100','00100'],
  U:['10001','10001','10001','10001','10001','10001','01110'],
@@ -13,7 +14,7 @@ const FONT={
  A:['01110','10001','10001','11111','10001','10001','10001'],
  ' ':['00000','00000','00000','00000','00000','00000','00000']
 };
-export function dimensionsAndOrientation(bytes,{clean=false}={}){
+export function dimensionsAndOrientation(bytes,{clean=false,maxPixels=MAX_PIXELS,maxEdge=6000}={}){
  const b=new Uint8Array(bytes),view=new DataView(b.buffer,b.byteOffset,b.byteLength);
  let p=2,dim=null,orientation=1;
  while(p+4<=b.length&&b[p]===255){
@@ -33,7 +34,7 @@ export function dimensionsAndOrientation(bytes,{clean=false}={}){
   }
   p=end;
  }
- if(!dim||dim.width<32||dim.height<32||dim.width>6000||dim.height>6000||dim.width*dim.height>MAX_PIXELS)throw Error('image_dimensions');
+ if(!dim||dim.width<32||dim.height<32||dim.width>maxEdge||dim.height>maxEdge||dim.width*dim.height>maxPixels)throw Error('image_dimensions');
  return {...dim,orientation};
 }
 function resized(data,sourceW,sourceH,orientation,maxEdge){

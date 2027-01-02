@@ -27,3 +27,14 @@ test('device pair validation rejects equal originals, mismatched aspect/dimensio
  const wrong=sample(400,600);await assert.rejects(validateDevicePair(combine(wrong,r.final),wrong.byteLength));
  await assert.rejects(validateDevicePair(combine(r.preview,r.final),0));
 });
+
+// A 4032x3024 photo must pass the device header validator without raising the Worker decode budget.
+test('device accepts common 12.19 MP JPEG; server decode budget remains unchanged',async()=>{
+ const {validateDevicePair}=await import('../src/upload.mjs');
+ const {dimensionsAndOrientation}=await import('../src/processor.mjs');
+ const final=sample(4032,3024),preview=sample(1000,750);
+ const bytes=new Uint8Array(preview.byteLength+final.byteLength);bytes.set(new Uint8Array(preview));bytes.set(new Uint8Array(final),preview.byteLength);
+ const r=await validateDevicePair(bytes.buffer,preview.byteLength);
+ assert.equal(r.width,4032);assert.equal(r.height,3024);
+ assert.throws(()=>dimensionsAndOrientation(final),/image_dimensions/);
+});

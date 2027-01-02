@@ -38,3 +38,6 @@ La demo `/demo-storage/` permite revisar proveedores e importación local. Googl
 
 ### F5B: carga y entrega privada
 Procesamiento de vistas de 1000 px con marcas repetidas, carga de derivados privados, selección y entrega explícita, con límites de almacenamiento. El procesamiento en dispositivo es el candidato inicial para evitar un plan de CPU de pago; falta validar en Cloudflare real. La demo /demo-storage/ permite probar las marcas localmente. Ver [storage-app/README.md](storage-app/README.md). Flags privados desactivados; no cambios en producción.
+
+### F6A — Recuperación y notificaciones
+Reintento por archivo con identidades privadas y verificación, alertas internas de selección, reconexión Drive a la misma carpeta. Aplicar migraciones 0001–0007 solo a D1 dedicado de staging, revisar [STAGING.md](STAGING.md). No se habilitaron servicios reales.

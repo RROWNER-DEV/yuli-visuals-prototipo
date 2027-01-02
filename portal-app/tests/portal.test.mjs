@@ -5,7 +5,7 @@ import {readFileSync} from 'node:fs';
 import {sha256} from '../../storage-app/src/storage.mjs';
 import {handle,hash,secret} from '../src/worker.mjs';
 const sql=new DatabaseSync(':memory:');
-for(const file of ['0001_manager.sql','0002_portal.sql','0003_storage.sql'])sql.exec(readFileSync(new URL('../../manager-app/migrations/'+file,import.meta.url),'utf8'));
+for(const file of ['0001_manager.sql','0002_portal.sql','0003_storage.sql','0004_uploads.sql','0005_recovery.sql','0006_notifications.sql'])sql.exec(readFileSync(new URL('../../manager-app/migrations/'+file,import.meta.url),'utf8'));
 const db={prepare(q){const make=args=>({first:async()=>sql.prepare(q).get(...args)||null,all:async()=>({results:sql.prepare(q).all(...args)}),run:async()=>({meta:{changes:Number(sql.prepare(q).run(...args).changes)}})});return {...make([]),bind:(...args)=>make(args)};}};
 const origin='https://portal.example.test',g=crypto.randomUUID(),other=crypto.randomUUID(),a=crypto.randomUUID(),b=crypto.randomUUID(),c=crypto.randomUUID(),grant=crypto.randomUUID(),token=secret(),now=Math.floor(Date.now()/1000);
 for(const id of [g,other])sql.prepare("INSERT INTO galleries(id,title,session_type,state) VALUES (?,?,'Personal','selection')").run(id,'Ficticia');

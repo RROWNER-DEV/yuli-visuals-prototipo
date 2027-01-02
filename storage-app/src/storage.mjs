@@ -33,33 +33,47 @@ export function googleStorage({getToken,rootFolder,fetcher=fetch}){
  const api='https://www.googleapis.com/drive/v3/files';
  const upload='https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&fields=id,size,mimeType,parents,appProperties';
  async function quota(){const r=checked(await fetcher('https://www.googleapis.com/drive/v3/about?fields=storageQuota',{headers:await headers()}));const q=(await r.json()).storageQuota||{};const number=v=>v===undefined?null:Number(v);return {used:number(q.usage),limit:number(q.limit),drive:number(q.usageInDrive)};}
- async function put({role,gallery,asset,bytes,type}){
+ async function reserve(){
+  const r=checked(await fetcher(api+'/generateIds?count=2&space=drive&type=files',{headers:await headers(),redirect:'error'}));
+  const ids=(await r.json()).ids;if(!Array.isArray(ids)||ids.length!==2||new Set(ids).size!==2||ids.some(id=>!fileId.test(id)))throw Error('storage_integrity');
+  return ids;
+ }
+ async function put({role,gallery,asset,bytes,type,ref}){
   const key=objectKey(role,gallery,asset);validate(role,bytes,type);
   const digest=await sha256(bytes);
-  const meta={name:key.replaceAll('/','-')+({'image/jpeg':'.jpg','image/png':'.png','image/webp':'.webp'}[type]),mimeType:type,parents:[rootFolder],appProperties:{yuliKey:key,yuliDigest:digest}};
-  const start=checked(await fetcher(upload,{method:'POST',headers:await headers({'Content-Type':'application/json','X-Upload-Content-Type':type,'X-Upload-Content-Length':String(bytes.byteLength)}),body:JSON.stringify(meta)}));
+  if(ref&&(ref.provider!=='google'||ref.key!==key||ref.digest!==digest||ref.size!==bytes.byteLength||ref.type!==type||!fileId.test(ref.fileId||'')))throw Error('invalid_reference');
+  const meta={...(ref?{id:ref.fileId}:{}),name:key.replaceAll('/','-')+({'image/jpeg':'.jpg','image/png':'.png','image/webp':'.webp'}[type]),mimeType:type,parents:[rootFolder],appProperties:{yuliKey:key,yuliDigest:digest}};
+  const start=await fetcher(upload,{method:'POST',headers:await headers({'Content-Type':'application/json','X-Upload-Content-Type':type,'X-Upload-Content-Length':String(bytes.byteLength)}),body:JSON.stringify(meta),redirect:'error'});
+  if(start.status===409&&ref){if(await lookup({role,gallery,asset,ref}))return ref;throw Error('storage_integrity');}
+  checked(start);
   const url=new URL(start.headers.get('location')||'');
   if(url.origin!=='https://www.googleapis.com'||url.pathname!=='/upload/drive/v3/files'||!url.searchParams.has('upload_id'))throw Error('invalid_upload_location');
-  const result=checked(await fetcher(url.href,{method:'PUT',headers:await headers({'Content-Type':type,'Content-Length':String(bytes.byteLength)}),body:bytes,redirect:'error'}));
-  const f=await result.json();if(!fileId.test(f.id||'')||Number(f.size)!==bytes.byteLength||f.mimeType!==type||!f.parents?.includes(rootFolder)||f.appProperties?.yuliKey!==key||f.appProperties?.yuliDigest!==digest)throw Error('storage_integrity');
+  const result=await fetcher(url.href,{method:'PUT',headers:await headers({'Content-Type':type,'Content-Length':String(bytes.byteLength)}),body:bytes,redirect:'error'});
+  if(result.status===409&&ref){if(await lookup({role,gallery,asset,ref}))return ref;throw Error('storage_integrity');}
+  checked(result);
+  const f=await result.json();if(!fileId.test(f.id||'')||ref&&f.id!==ref.fileId||Number(f.size)!==bytes.byteLength||f.mimeType!==type||!f.parents?.includes(rootFolder)||f.appProperties?.yuliKey!==key||f.appProperties?.yuliDigest!==digest)throw Error('storage_integrity');
   return {provider:'google',fileId:f.id,key,type,size:bytes.byteLength,digest};
  }
- async function get({role,gallery,asset,ref}){
+ async function lookup({role,gallery,asset,ref}){
   const key=objectKey(role,gallery,asset);
   if(ref?.provider!=='google'||ref.key!==key||!fileId.test(ref.fileId||'')||!types.has(ref.type)||!Number.isSafeInteger(ref.size)||ref.size<1||ref.size>LIMITS[role]||!/^[a-f0-9]{64}$/.test(ref.digest||''))throw Error('invalid_reference');
   const path=api+'/'+encodeURIComponent(ref.fileId);
-  const meta=await checked(await fetcher(path+'?fields=id,size,mimeType,parents,appProperties,trashed',{headers:await headers(),redirect:'error'})).json();
+  const response=await fetcher(path+'?fields=id,size,mimeType,parents,appProperties,trashed',{headers:await headers(),redirect:'error'});
+  if(response.status===404)return null;
+  const meta=await checked(response).json();
   if(meta.id!==ref.fileId||meta.trashed||!meta.parents?.includes(rootFolder)||meta.appProperties?.yuliKey!==key||meta.appProperties?.yuliDigest!==ref.digest||Number(meta.size)!==ref.size||meta.mimeType!==ref.type)throw Error('storage_integrity');
   const bytes=await bounded(checked(await fetcher(path+'?alt=media',{headers:await headers(),redirect:'error'})),LIMITS[role]);
   validate(role,bytes,ref.type);if(bytes.byteLength!==ref.size||await sha256(bytes)!==ref.digest)throw Error('storage_integrity');
   return {body:bytes,httpMetadata:{contentType:ref.type}};
  }
- return {quota,put,get};
+ async function get(args){const item=await lookup(args);if(!item)throw Error('storage_integrity');return item;}
+ return {quota,reserve,put,get,lookup};
 }
 export function r2Storage(bucket){
  if(!bucket)throw Error('storage_not_configured');
- return {
+ const adapter={
   async put({role,gallery,asset,bytes,type}){const key=objectKey(role,gallery,asset);validate(role,bytes,type);const digest=await sha256(bytes);await bucket.put(key,bytes,{httpMetadata:{contentType:type},customMetadata:{digest}});return {provider:'r2',key,type,size:bytes.byteLength,digest};},
-  async get({role,gallery,asset,ref}){const key=objectKey(role,gallery,asset);if(ref?.provider!=='r2'||ref.key!==key||!Number.isSafeInteger(ref.size)||ref.size<1||ref.size>LIMITS[role]||!/^[a-f0-9]{64}$/.test(ref.digest||''))throw Error('invalid_reference');const item=await bucket.get(key);if(!item||item.httpMetadata?.contentType!==ref.type||item.customMetadata?.digest!==ref.digest)throw Error('storage_integrity');const bytes=await bounded(new Response(item.body),LIMITS[role]);validate(role,bytes,ref.type);if(bytes.byteLength!==ref.size||await sha256(bytes)!==ref.digest)throw Error('storage_integrity');return {body:bytes,httpMetadata:item.httpMetadata};}
- };
+  async lookup({role,gallery,asset,ref}){const key=objectKey(role,gallery,asset);if(ref?.provider!=='r2'||ref.key!==key||!Number.isSafeInteger(ref.size)||ref.size<1||ref.size>LIMITS[role]||!/^[a-f0-9]{64}$/.test(ref.digest||''))throw Error('invalid_reference');const item=await bucket.get(key);if(!item)return null;if(item.httpMetadata?.contentType!==ref.type||item.customMetadata?.digest!==ref.digest)throw Error('storage_integrity');const bytes=await bounded(new Response(item.body),LIMITS[role]);validate(role,bytes,ref.type);if(bytes.byteLength!==ref.size||await sha256(bytes)!==ref.digest)throw Error('storage_integrity');return {body:bytes,httpMetadata:item.httpMetadata};},
+  async get(args){const item=await adapter.lookup(args);if(!item)throw Error('storage_integrity');return item;}
+ };return adapter;
 }

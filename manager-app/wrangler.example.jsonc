@@ -6,7 +6,7 @@
   "compatibility_flags":["nodejs_compat"],
   "preview_urls": false,
   "assets": {"directory":"./public","binding":"ASSETS","run_worker_first":true},
-  "vars": {"MANAGER_ENABLED":"false","GOOGLE_STORAGE_ENABLED":"false","UPLOADS_ENABLED":"false","IMAGE_PROCESSING_MODE":"device","PORTAL_LINKS_ENABLED":"false"}
+  "vars": {"MANAGER_ENABLED":"false","GOOGLE_STORAGE_ENABLED":"false","UPLOADS_ENABLED":"false","IMAGE_PROCESSING_MODE":"device","PORTAL_LINKS_ENABLED":"false","NOTIFICATIONS_ENABLED":"false"}
   // Before deployment: dedicated staging hostname + Access policy, actual D1 binding DB,
   // MANAGER_ORIGIN, ACCESS_ISSUER, ACCESS_AUDIENCE and exact ADMIN_EMAILS. No defaults.
 }

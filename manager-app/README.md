@@ -8,11 +8,11 @@ Worker independiente de la web pública para no cambiar DNS, Pages ni la disponi
 - Creación, edición, archivo reversible y restauración de galerías en preparación; versión optimista para evitar sobrescribir cambios simultáneos; historial de modificaciones en la misma transacción.
 - Búsqueda, filtro y guía de seis pasos; preferencia guardada por cuenta en D1. La vista actual devuelve como máximo las últimas 100 galerías.
 - Fecha de caducidad prevista: metadato, aún no activa revocación ni elimina archivos.
-- El flujo de selección, entrega y descarga no puede activarse desde el API de esta fase. No se crean enlaces privados ficticios ni se aparenta enviar correos.
+- El candidato actual incluye selección, entrega y descarga condicionadas a flags deshabilitados. No se crean enlaces privados ficticios ni se aparenta enviar correos.
 
 ## Activación staging (pendiente de autorización de identidades y revisión de cuenta)
 1. Confirmar lista exacta de correo de Yuli y administradores autorizados; crear una aplicación Access con política restrictiva **antes** de publicar el hostname de pruebas.
-2. Crear D1 separado para staging, aplicar únicamente la migración inicial y asignar binding DB. Verificar que no usa la base de Sign&Site.
+2. Crear D1 separado para staging, aplicar las migraciones 0001–0007 en orden y asignar binding DB. Verificar que no usa la base de Sign&Site.
 3. Copiar wrangler.example.jsonc a configuración de despliegue no versionada, añadir ruta custom domain exclusivo de staging y bindings; configurar MANAGER_ORIGIN, ACCESS_ISSUER, ACCESS_AUDIENCE, ADMIN_EMAILS. Mantener workers.dev y URLs alternativas desactivadas, assets.run_worker_first=true.
 4. Habilitar MANAGER_ENABLED solo después de comprobar la política y el host. No publicar credenciales. Probar desde una cuenta autenticada y otra no autorizada, en móvil y escritorio. Confirmar persistencia y registros de auditoría.
 5. Sin producción, R2, suscripciones ni cuotas de pago hasta revisión y autorización.
@@ -29,3 +29,7 @@ Node 22+ con node:sqlite: node --test manager-app/tests/manager.test.mjs desde r
 
 ## Entrenamiento interactivo (sin datos reales)
 El módulo compartido de práctica tiene ocho ejercicios con estado aislado en memoria. No puede enviar, descargar, crear galerías reales ni cambiar la base de datos. Solo la preferencia de no mostrar automáticamente se persiste por cuenta en el Manager privado; para la demo se guarda localmente. El archivo de preparación `prepare-training.mjs` copia tres fotos públicas de portafolio al directorio de activos del Worker antes de desplegar; no utilizar imágenes de clientes. Ejecutar desde cualquier directorio con `node manager-app/prepare-training.mjs` desde la raíz del repo. La práctica ilustra el futuro portal/almacenamiento, todavía no activos.
+
+## F6A — recuperación de cargas y avisos
+Migrations 0005–0007 add a persisted upload plan with lease, internal notifications and same-account Google reconnection. An interrupted upload can be recovered using the original upload ID. If both private objects exist, the Manager verifies them and commits references without re-upload. Otherwise the user retries with the exact same prepared payload; if the page was closed, the same original and device are needed. The input digest is immutable; a different encoding/device may not match. Uncertain writes remain pending; no automatic deletion. An active lease expires within 15 minutes if the request disappears, preventing parallel retries. This is per-file retry, not byte-range resume.
+The first portal selection generates one internal notification atomically. Manager can refresh, open gallery and mark read. No external emails or SMS yet, no recipient data collected. OAuth reconnect preserves the existing folder and requires account permissionId to match, with folder access revalidated.

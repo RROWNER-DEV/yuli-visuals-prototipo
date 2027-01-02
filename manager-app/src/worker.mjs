@@ -44,7 +44,23 @@ export async function handle(request,env,verify=verifyAccess){
     if(path==='/api/storage'||path.startsWith('/api/storage/'))return await storageRoute({request,env,actor,respond:json,fail:error});
     if(path==='/api/session'&&method==='GET'){
       const p=await db.prepare('SELECT hide_tour FROM manager_preferences WHERE actor=?').bind(actor).first();
-      return json({authenticated:true,hide_tour:!!p?.hide_tour,features:{photos:uploadsConfigured(env),processing:uploadsConfigured(env)?env.IMAGE_PROCESSING_MODE:null,client_portal:uploadsConfigured(env)&&env.PORTAL_LINKS_ENABLED==='true',notifications:false}});
+      return json({authenticated:true,hide_tour:!!p?.hide_tour,features:{photos:uploadsConfigured(env),processing:uploadsConfigured(env)?env.IMAGE_PROCESSING_MODE:null,client_portal:uploadsConfigured(env)&&env.PORTAL_LINKS_ENABLED==='true',notifications:env.NOTIFICATIONS_ENABLED==='true'}});
+    }
+    if(path==='/api/notifications'||path.startsWith('/api/notifications/')){
+      if(env.NOTIFICATIONS_ENABLED!=='true')return error('notifications_not_configured',503);
+      if(path==='/api/notifications'&&method==='GET'){
+        const rows=await db.prepare("SELECT n.id,n.gallery_id,n.kind,n.created_at,n.read_at,g.title FROM manager_notifications n JOIN galleries g ON g.id=n.gallery_id ORDER BY n.read_at IS NOT NULL,n.created_at DESC LIMIT 100").all();
+        const count=await db.prepare('SELECT COUNT(*) AS n FROM manager_notifications WHERE read_at IS NULL').first();
+        return json({notifications:rows.results,unread:count.n});
+      }
+      const nid=path.split('/')[3];
+      if(method==='PATCH'&&path==='/api/notifications/'+nid&&uuid.test(nid||'')){
+        let b;try{b=await body(request);}catch{return error('invalid_body',400);}
+        if(b?.read!==true)return error('invalid_action',400);
+        const r=await db.prepare('UPDATE manager_notifications SET read_at=COALESCE(read_at,?),read_by=COALESCE(read_by,?) WHERE id=?').bind(Math.floor(Date.now()/1000),actor,nid).run();
+        return r.meta.changes===1?json({ok:true}):error('not_found',404);
+      }
+      return error('method_not_allowed',405);
     }
     if(path==='/api/preferences'&&method==='PATCH'){
       let b;try{b=await body(request);}catch{return error('invalid_body',400);}
@@ -125,7 +141,7 @@ export async function handle(request,env,verify=verifyAccess){
         const state=archive?'archived':restore?'draft':old.state;
         // D1 batch is atomic. Use changes() immediately after guarded update.
         const results=await db.batch([
-          db.prepare("UPDATE galleries SET title=?,session_type=?,expires_at=?,state=?,revision=revision+1,updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id=? AND revision=?").bind(values.title,values.session_type,values.expires_at,state,id,b.revision),
+          db.prepare("UPDATE galleries SET title=?,session_type=?,expires_at=?,state=?,revision=revision+1,updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id=? AND revision=? AND NOT EXISTS(SELECT 1 FROM gallery_uploads WHERE gallery_id=? AND status='pending')").bind(values.title,values.session_type,values.expires_at,state,id,b.revision,id),
           db.prepare('INSERT INTO manager_audit(id,gallery_id,actor,action,revision) SELECT ?,?,?,?,? WHERE changes()=1').bind(crypto.randomUUID(),id,actor,archive?'archived':restore?'restored':'edited',b.revision+1)
         ]);
         if(results[0].meta.changes!==1)return error('revision_conflict',409);

@@ -6,7 +6,7 @@ import {handle} from '../src/worker.mjs';
 import {verifyAccess} from '../src/auth.mjs';
 const origin='https://manager-staging.example.test',actor='test@example.test';
 const sql=new DatabaseSync(':memory:');
-for(const file of ['0001_manager.sql','0002_portal.sql','0003_storage.sql','0004_uploads.sql'])sql.exec(readFileSync(new URL('../migrations/'+file,import.meta.url),'utf8'));
+for(const file of ['0001_manager.sql','0002_portal.sql','0003_storage.sql','0004_uploads.sql','0005_recovery.sql','0006_notifications.sql','0007_storage_reconnect.sql'])sql.exec(readFileSync(new URL('../migrations/'+file,import.meta.url),'utf8'));
 const db={prepare(query){
   const make=args=>({first:async()=>sql.prepare(query).get(...args)||null,all:async()=>({results:sql.prepare(query).all(...args)}),run:async()=>({meta:{changes:Number(sql.prepare(query).run(...args).changes)}})});
   return {...make([]),bind:(...args)=>make(args)};
@@ -77,10 +77,12 @@ test('storage OAuth state is bound to authenticated manager, single use and encr
  const config={...env,GOOGLE_STORAGE_ENABLED:'true',GOOGLE_CLIENT_ID:'fictional_id',GOOGLE_CLIENT_SECRET:'fictional_secret',STORAGE_ENCRYPTION_KEY:nonce()};
  const respond=(body,status=200)=>Response.json(body,{status});
  const fail=(error,status)=>respond({error},status);
- const providerCalls=[];
+ const providerCalls=[];let accountId='fakeAccountA',refreshToken='fictional_refresh';
  const fetcher=async(url,opts)=>{providerCalls.push(url);
-  if(url==='https://oauth2.googleapis.com/token')return Response.json({access_token:'fictional_access',refresh_token:'fictional_refresh',token_type:'Bearer',scope:'https://www.googleapis.com/auth/drive.file'});
+  if(url==='https://oauth2.googleapis.com/token')return Response.json({access_token:'fictional_access',refresh_token:refreshToken,token_type:'Bearer',scope:'https://www.googleapis.com/auth/drive.file'});
   if(url.startsWith('https://www.googleapis.com/drive/v3/files?')){assert.equal(JSON.parse(opts.body).mimeType,'application/vnd.google-apps.folder');return Response.json({id:'fakeRoot1234',mimeType:'application/vnd.google-apps.folder'});}
+  if(url.includes('fields=user(permissionId)'))return Response.json({user:{permissionId:accountId}});
+  if(url.includes('/files/fakeRoot1234?'))return Response.json({id:'fakeRoot1234',mimeType:'application/vnd.google-apps.folder',capabilities:{canAddChildren:true}});
   if(url.includes('/about?'))return Response.json({storageQuota:{usage:'100',limit:'1000'}});
   throw Error('unexpected');
  };
@@ -92,17 +94,21 @@ test('storage OAuth state is bound to authenticated manager, single use and encr
  const callback='/api/storage/google/callback?state='+state+'&code=fictional';
  assert.equal((await call(callback,'GET','other@example.test')).status,403);assert.equal(providerCalls.length,0);
  assert.equal((await call(callback)).status,303);
- assert.equal((await call(callback)).status,403);assert.equal(providerCalls.length,2);
+ assert.equal((await call(callback)).status,403);assert.equal(providerCalls.length,3);
  const conn=sql.prepare('SELECT * FROM storage_connections').get();assert.notEqual(conn.refresh_cipher,'fictional_refresh');
  assert.equal((await call('/api/storage/google/start','POST')).status,409);
- const status=await (await call('/api/storage')).json();assert.equal(status.connected,true);assert.equal(status.quota.used,100);assert.equal(JSON.stringify(status).includes('fictional'),false);
+ const status=await (await call('/api/storage')).json();assert.equal(status.connected,true);assert.equal(status.quota.used,100);assert.equal(JSON.stringify(status).includes('fictional'),false);assert.equal(status.canReconnect,true);
+ const freshCallback=async()=>{const start=await call('/api/storage/google/reconnect','POST');assert.equal(start.status,200);return '/api/storage/google/callback?state='+new URL((await start.json()).url).searchParams.get('state')+'&code=fictional';};
+ accountId='differentAccount';assert.equal((await call(await freshCallback())).status,403);assert.equal(sql.prepare('SELECT refresh_cipher FROM storage_connections').get().refresh_cipher,conn.refresh_cipher);
+ accountId='fakeAccountA';refreshToken='new_refresh';assert.equal((await call(await freshCallback())).status,303);const updated=sql.prepare('SELECT * FROM storage_connections').get();assert.equal(updated.root_folder,conn.root_folder);assert.notEqual(updated.refresh_cipher,conn.refresh_cipher);
+ assert.equal(providerCalls.filter(u=>u.startsWith('https://www.googleapis.com/drive/v3/files?')).length,1);
 });
 test('full local upload to private storage, selection, explicit delivery, idempotency and scoped download',async()=>{
  const jpeg=(await import('jpeg-js')).default;
  const portal=(await import('../../portal-app/src/worker.mjs')).handle;
  const portalOrigin='https://portal-staging.example.test',objects=new Map();
  const bucket={put:async(key,bytes,options)=>objects.set(key,{body:bytes,...options}),get:async key=>objects.get(key)||null};
- const e={...env,UPLOADS_ENABLED:'true',IMAGE_PROCESSING_MODE:'server',STORAGE_PROVIDER:'r2',STORAGE_MAX_BYTES:'10000000',PHOTOS:bucket,PORTAL_LINKS_ENABLED:'true',PORTAL_ORIGIN:portalOrigin};
+ const e={...env,UPLOADS_ENABLED:'true',IMAGE_PROCESSING_MODE:'server',STORAGE_PROVIDER:'r2',STORAGE_MAX_BYTES:'10000000',PHOTOS:bucket,PORTAL_LINKS_ENABLED:'true',PORTAL_ORIGIN:portalOrigin,NOTIFICATIONS_ENABLED:'true'};
  const portalEnv={...e,PORTAL_ENABLED:'true'};
  const manager=(path,method,data)=>handle(req(path,method,data),e,good);
  const g=(await (await manager('/api/galleries','POST',{title:'F5 ficticia',session_type:'Personal',expires_at:null})).json()).gallery,path='/api/galleries/'+g.id;
@@ -125,6 +131,13 @@ test('full local upload to private storage, selection, explicit delivery, idempo
  assert.equal((await client('/api/photos/'+id+'/download')).status,404);
  assert.equal((await manager(path+'/workflow','POST',{action:'prepare',revision:2})).status,409);
  assert.equal((await client('/api/selection','POST',{ids:[id]})).status,200);
+ assert.equal((await client('/api/selection','POST',{ids:[id]})).status,409);
+ const alerts=await (await manager('/api/notifications','GET')).json();assert.equal(alerts.unread,1);assert.equal(alerts.notifications.length,1);assert.equal(alerts.notifications[0].gallery_id,g.id);assert.equal(JSON.stringify(alerts).includes(token),false);
+ assert.equal((await api('/api/notifications')).status,503);
+ assert.equal((await manager('/api/notifications/'+alerts.notifications[0].id,'PATCH',{read:true})).status,200);
+ assert.equal((await manager('/api/notifications/'+alerts.notifications[0].id,'PATCH',{read:true})).status,200);
+ assert.equal((await (await manager('/api/notifications','GET')).json()).unread,0);
+
  assert.equal((await manager(path+'/workflow','POST',{action:'prepare',revision:2})).status,200);
  assert.equal((await client('/api/photos/'+id+'/download')).status,404);
  assert.equal((await manager(path+'/workflow','POST',{action:'deliver',revision:3})).status,200);
@@ -144,7 +157,20 @@ test('device mode uploads paired derivatives, refuses capacity overflow and bloc
  const send=(c=config,id=crypto.randomUUID())=>handle(new Request(origin+'/api/galleries/'+g.id+'/photos',{method:'POST',headers:{Origin:origin,'Content-Type':'application/octet-stream','X-Upload-Id':id,'X-Preview-Length':String(pair.preview.byteLength)},body:bytes}),c,good);
  assert.equal((await send({...config,STORAGE_MAX_BYTES:'1'})).status,409);assert.equal(objects.size,0);
  assert.equal((await send()).status,201);assert.equal(objects.size,2);
- const broken={put:async()=>{throw Error('uncertain');}};
- assert.equal((await send({...config,PHOTOS:broken})).status,503);
- assert.equal((await send()).status,409);
+ const broken={...bucket,put:async(k,b,o)=>{if(k.startsWith('final/'))throw Error('uncertain');await bucket.put(k,b,o);}};
+ const id=crypto.randomUUID(),path='/api/galleries/'+g.id+'/photos';
+ assert.equal((await send({...config,PHOTOS:broken},id)).status,503);
+ assert.equal(objects.size,3);assert.equal((await send()).status,409);
+ const plan=JSON.parse(sql.prepare('SELECT recovery_plan FROM gallery_uploads WHERE id=?').get(id).recovery_plan);assert.equal(plan.refs.preview.key,'preview/'+g.id+'/'+id);
+ assert.equal((await handle(req('/api/galleries/'+g.id,'PATCH',{archive:true,revision:1}),config,good)).status,409);
+ const recover=(id,c=config)=>handle(new Request(origin+path,{method:'PATCH',headers:{Origin:origin,'X-Upload-Id':id}}),c,good);
+ assert.equal((await recover(id)).status,409);assert.equal(objects.size,3);
+ sql.prepare('UPDATE gallery_uploads SET lease_until=? WHERE id=?').run(Math.floor(Date.now()/1000)+900,id);
+ assert.equal((await send(config,id)).status,409);sql.prepare('UPDATE gallery_uploads SET lease_until=0 WHERE id=?').run(id);
+ assert.equal((await send(config,id)).status,201);assert.equal(objects.size,4);assert.equal((await send(config,id)).status,200);
+ const second=crypto.randomUUID(),lost={...bucket,put:async(k,b,o)=>{await bucket.put(k,b,o);if(k.startsWith('final/'))throw Error('response_lost');}};
+ assert.equal((await send({...config,PHOTOS:lost},second)).status,503);assert.equal(objects.size,6);
+ assert.equal((await recover(second)).status,201);assert.equal(objects.size,6);assert.equal((await recover(second)).status,200);
+ assert.equal(sql.prepare('SELECT COUNT(*) AS n FROM gallery_assets WHERE gallery_id=?').get(g.id).n,3);
+ assert.equal(sql.prepare("SELECT COUNT(*) AS n FROM manager_audit WHERE gallery_id=? AND action='photo_recovered'").get(g.id).n,2);
 });

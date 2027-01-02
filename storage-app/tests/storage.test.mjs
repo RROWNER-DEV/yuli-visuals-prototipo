@@ -44,3 +44,22 @@ test('R2 implementation shares role-key and digest checks',async()=>{
  assert.deepEqual((await d.get({role:'preview',gallery,asset,ref})).body,bytes);
  await assert.rejects(d.get({role:'final',gallery,asset,ref}));
 });
+
+test('Google reserves stable IDs before writes and verifies a retry conflict without duplication',async()=>{
+ const ids=[id,'driveFinal12345'],meta={id,size:bytes.byteLength,mimeType:type,parents:[root],appProperties:{yuliKey:key,yuliDigest:digestValue}};
+ let created=false,writes=0;
+ const fetcher=async(url,o)=>{
+  if(url.includes('/generateIds?'))return Response.json({ids});
+  if(o.method==='POST'){assert.equal(JSON.parse(o.body).id,id);if(created)return new Response(null,{status:409});return new Response(null,{headers:{Location:'https://www.googleapis.com/upload/drive/v3/files?upload_id=fictional'}});}
+  if(o.method==='PUT'){writes++;created=true;throw Error('response_lost');}
+  if(url.includes('alt=media'))return new Response(bytes);
+  return created?Response.json(meta):new Response(null,{status:404});
+ };
+ const driver=googleStorage({rootFolder:root,getToken:async()=>token,fetcher});
+ assert.deepEqual(await driver.reserve(),ids);
+ const ref={provider:'google',fileId:id,key,type,size:bytes.byteLength,digest:digestValue},args={role:'preview',gallery,asset,bytes,type,ref};
+ assert.equal(await driver.lookup(args),null);
+ await assert.rejects(driver.put(args),/response_lost/);
+ assert.deepEqual(await driver.put(args),ref);assert.equal(writes,1);
+ assert.deepEqual((await driver.get(args)).body,bytes);
+});

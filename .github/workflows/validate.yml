@@ -34,3 +34,4 @@ jobs:
       - run: python tests/client_portal.py
       - run: python tests/storage_demo.py
 
+      - run: python tests/private_manager_ui.py
